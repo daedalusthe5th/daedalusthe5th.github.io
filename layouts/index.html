@@ -225,6 +225,23 @@
     .term.mini .cat { width: 100%; max-width: none; height: auto; margin: 0; border: 0; background: transparent; }
     .term.mini.max .cat { width: auto; height: 100%; max-width: 100%; object-fit: contain; }
     .cat-app { font-size: 11px; letter-spacing: -0.02em; }
+    /* Cisco IOS console app */
+    .term.ios { --ios: #49b8ff; border-color: rgba(73,184,255,0.22); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 30px 80px -20px rgba(0,0,0,0.8), 0 0 60px -10px rgba(73,184,255,0.18); }
+    .term.ios .bar { border-bottom-color: rgba(73,184,255,0.22); }
+    .term.ios .screen { padding: clamp(14px, 3vw, 24px); }
+    .term.ios .ios-out .line { white-space: pre-wrap; margin: 0; line-height: 1.45; }
+    .term.ios .ios-out .line.pre { white-space: pre; }
+    .term.ios .screen { overflow-x: auto; }
+    @media (max-width: 600px) { .term.ios .screen { font-size: 12px; } }
+    .term.ios .p { color: var(--ios); }
+    .term.ios .prompt { gap: 0; margin-top: 0; flex-wrap: wrap; }
+    .term.ios .prompt .p { white-space: pre-wrap; }
+    .term.ios .prompt input { min-width: 10ch; }
+    .term.ios .echo { margin-top: 2px; }
+    .term.ios .echo .typed { color: var(--fg); }
+    .term.ios .ios-log { color: #9fb3c3; }
+    .ios-app { color: #49b8ff; border-color: rgba(73,184,255,0.3); font-size: 12px; letter-spacing: .04em; }
+    .ios-app::after { background: #49b8ff; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* ---------- cmatrix ---------- */
@@ -723,7 +740,7 @@
           'role.txt': F("I'm a cybersecurity and networking contractor"),
           'history.log': F('In the past, I researched HCI and Critical infrastructure'),
           'maxwell.gif': F(null),
-          '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\ntelnet towel.blinkenlights.nl\nsl\nsl\nwhy do i keep typing sl'),
+          '.bash_history': F('ssh admin@core-sw1\nvim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\ntelnet towel.blinkenlights.nl\nsl\nsl\nwhy do i keep typing sl'),
           '.secrets': D({
             'flag.txt': F('ZmxhZ3t5MHVfZjB1bmRfdGgzX2M0dH0='),
             'hint.txt': F('flags look weird when they are encoded.\nbase64 -d might help. then: ctf submit <flag>'),
@@ -734,6 +751,7 @@
       }),
       etc: D({
         hostname: F('kim'),
+        hosts: F('127.0.0.1    localhost\n10.0.0.9     maxwell\n192.168.1.1  core-sw1    # the core switch. try: cisco'),
         motd: F('Welcome to kim. Unauthorized access will be met with a spinning cat.'),
         passwd: F('root:x:0:0:root:/root:/bin/bash\nnathan:x:1000:1000:Nathan Kim:/home/nathan:/bin/kimsh\nmaxwell:x:1001:1001:the cat:/home/maxwell:/bin/meow'),
         shadow: F(null)
@@ -1131,6 +1149,7 @@
     async function telnet(a) {
       var host = a[0] || '';
       if (!host) return print('usage: telnet <host>  (try a towel)', 'err');
+      if (IOS_HOST.test(host)) return openIos('telnet');
       if (host !== 'towel.blinkenlights.nl') return print('telnet: Unable to connect to remote host: Connection refused', 'err');
       print('Trying 127.0.0.1...\nConnected to towel.blinkenlights.nl.\nEscape character is \'^]\'.', 'dim');
       var screenEl = el('div', 'line art ok');
@@ -1198,8 +1217,15 @@
       form.hidden = true;
       p.res(v);
     }
+    var IOS_HOST = /^([\w.-]+@)?(core-sw1|192\.168\.1\.1|switch|router)$/i;
+    function openIos(via) {
+      if (!window.IOS) return print('cisco: the IOS app failed to load', 'err');
+      print(via === 'console' ? 'plugging in the blue console cable... (opening the IOS window)' : 'connecting to core-sw1 (192.168.1.1)... (opening the IOS window)', 'dim');
+      window.IOS.open(via);
+    }
     async function ssh(a) {
       var target = a.filter(function (x) { return x[0] !== '-'; })[0] || '';
+      if (IOS_HOST.test(target)) return openIos('ssh');
       if (!/^maxwell@(kim|localhost|nathankim\.net|10\.0\.0\.9)$/.test(target)) {
         return print('ssh: connect to host ' + (target.split('@').pop() || 'kim') + ' port 22: Connection refused', 'err');
       }
@@ -1321,6 +1347,7 @@
       ctf:      ['capture the flag challenge', ctf],
       cmatrix:  ['follow the white rabbit', cmatrix],
       chinese:  ['切换到中文 (switch to Chinese)', chinese],
+      cisco:    ['console into the core switch (cisco ios)', function () { openIos('console'); }],
       uname:    ['print system info (-a)', function (a) {
         print(a.indexOf('-a') > -1 ? 'KimOS kim 6.6.6-maxwell #1 SMP PREEMPT_CAT Dec 9 13:37:00 UTC 2026 x86_64 GNU/Linux' : 'KimOS');
       }],
@@ -1385,6 +1412,12 @@
         return sleep(900).then(function () { location.href = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'; });
       },
       telnet: telnet,
+      screen: function (a) {
+        if (/^\/dev\/tty(USB|S)\d+$/.test(a[0] || '')) return openIos('console');
+        print('screen: no tty given. (looking for /dev/ttyUSB0 9600?)', 'err');
+      },
+      minicom: function () { openIos('console'); },
+      putty: function () { print('putty: wrong OS. but i know what you mean.', 'dim'); openIos('console'); },
       yes: yes,
       htop: function () { return top(); },
       shutdown: function (a, l) { return shutdown(a, l, false); },
@@ -1510,7 +1543,11 @@
     setPrompt();
     intro();
     if (location.hash === '#zh') enterZh(false);
+
+    // shared with ios.js (the Cisco IOS console app)
+    window.KIM = { el: el, esc: esc, reduce: reduce, fine: fine, draggable: draggable, raise: raise, clamp: clamp, term: term, dock: dock };
   })();
   </script>
+  <script src="ios.js"></script>
 </body>
 </html>
