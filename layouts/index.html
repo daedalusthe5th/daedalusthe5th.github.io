@@ -219,6 +219,12 @@
     .app.running::after { opacity: 1; }
     .app.bounce { animation: bounce .5s ease; }
     @keyframes bounce { 40% { transform: translateY(-10px); } }
+    .term.mini { width: 260px; }
+    .term.mini .bar-title { margin-right: 66px; }
+    .term.mini .screen { padding: 12px; max-height: none; display: grid; place-items: center; overflow: hidden; }
+    .term.mini .cat { width: 100%; max-width: none; height: auto; margin: 0; border: 0; background: transparent; }
+    .term.mini.max .cat { width: auto; height: 100%; max-width: 100%; object-fit: contain; }
+    .cat-app { font-size: 11px; letter-spacing: -0.02em; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* ---------- cmatrix ---------- */
@@ -513,43 +519,50 @@
 
     /* ================= window manager ================= */
     var state = 'open'; // open | min | closed
-    function detach() {
-      if (term.classList.contains('floating')) return;
-      var r = term.getBoundingClientRect();
-      term.style.width = r.width + 'px';
-      term.style.left = r.left + 'px';
-      term.style.top = r.top + 'px';
-      term.classList.add('floating');
+    var zTop = 10;
+    function raise(win) { win.style.zIndex = ++zTop; }
+    function detach(win) {
+      if (win.classList.contains('floating')) return;
+      var r = win.getBoundingClientRect();
+      win.style.width = r.width + 'px';
+      win.style.left = r.left + 'px';
+      win.style.top = r.top + 'px';
+      win.classList.add('floating');
     }
-    function clamp() {
-      if (!term.classList.contains('floating')) return;
-      var w = term.offsetWidth;
-      if (w > innerWidth - 16) { term.style.width = (innerWidth - 16) + 'px'; w = innerWidth - 16; }
-      var x = parseFloat(term.style.left), y = parseFloat(term.style.top);
-      term.style.left = Math.min(Math.max(x, 80 - w), innerWidth - 80) + 'px';
-      term.style.top = Math.min(Math.max(y, 0), innerHeight - 48) + 'px';
+    function clamp(win) {
+      if (!win || !win.classList.contains('floating')) return;
+      var w = win.offsetWidth;
+      if (w > innerWidth - 16) { win.style.width = (innerWidth - 16) + 'px'; w = innerWidth - 16; }
+      var x = parseFloat(win.style.left), y = parseFloat(win.style.top);
+      // keep the left edge (where the buttons are) on screen
+      win.style.left = Math.min(Math.max(x, 0), innerWidth - 80) + 'px';
+      win.style.top = Math.min(Math.max(y, 0), innerHeight - 48) + 'px';
     }
-    addEventListener('resize', clamp);
+    addEventListener('resize', function () { clamp(term); clamp(catWin); });
 
-    var drag = null;
-    bar.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || e.target.closest('button') || term.classList.contains('max')) return;
-      detach();
-      var r = term.getBoundingClientRect();
-      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-      bar.setPointerCapture(e.pointerId);
-      term.classList.add('dragging');
-    });
-    bar.addEventListener('pointermove', function (e) {
-      if (!drag) return;
-      term.style.left = (e.clientX - drag.dx) + 'px';
-      term.style.top = (e.clientY - drag.dy) + 'px';
-      clamp();
-    });
-    function endDrag() { drag = null; term.classList.remove('dragging'); }
-    bar.addEventListener('pointerup', endDrag);
-    bar.addEventListener('pointercancel', endDrag);
-    bar.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) toggleMax(); });
+    function draggable(win, handle, onMax) {
+      var drag = null;
+      win.addEventListener('pointerdown', function () { raise(win); });
+      handle.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || e.target.closest('button') || win.classList.contains('max')) return;
+        detach(win);
+        var r = win.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        handle.setPointerCapture(e.pointerId);
+        win.classList.add('dragging');
+      });
+      handle.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        win.style.left = (e.clientX - drag.dx) + 'px';
+        win.style.top = (e.clientY - drag.dy) + 'px';
+        clamp(win);
+      });
+      var end = function () { drag = null; win.classList.remove('dragging'); };
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+      handle.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) onMax(); });
+    }
+    draggable(term, bar, function () { toggleMax(); });
 
     function toggleMax() {
       var on = term.classList.toggle('max');
@@ -584,6 +597,68 @@
       dock.classList.remove('bounce'); void dock.offsetWidth; dock.classList.add('bounce');
       if (state === 'open') minimize(); else restore();
     });
+
+    /* ----- maxwell window (cat maxwell) ----- */
+    var catWin = null, catDock = null;
+    function openMaxwell() {
+      if (catWin) {
+        catWin.classList.remove('min');
+        raise(catWin);
+        return print('maxwell is already out. bringing him to the front.', 'dim');
+      }
+      catWin = el('section', 'term mini');
+      catWin.setAttribute('aria-label', 'Maxwell');
+      catWin.innerHTML =
+        '<div class="bar">' +
+          '<div class="lights">' +
+            '<button class="light close" aria-label="Close Maxwell" title="Close"><i></i></button>' +
+            '<button class="light minimize" aria-label="Minimize Maxwell" title="Minimize"><i></i></button>' +
+            '<button class="light maximize" aria-label="Maximize Maxwell" title="Maximize"><i></i></button>' +
+          '</div>' +
+          '<span class="bar-title">maxwell.gif</span>' +
+        '</div>' +
+        '<div class="screen"><img class="cat" alt="Maxwell the cat spinning" width="240" height="240"></div>';
+      catWin.querySelector('img').src = GIF;
+      document.body.append(catWin);
+
+      // start next to the terminal (or centered on small screens), then let it float
+      var t = term.getBoundingClientRect(), w = catWin.offsetWidth, h = catWin.offsetHeight;
+      var x = t.right + 24 + w < innerWidth ? t.right + 24 : (innerWidth - w) / 2 + 40;
+      var y = t.right + 24 + w < innerWidth ? t.top + 40 : Math.max(24, (innerHeight - h) / 2 - 40);
+      catWin.style.left = x + 'px';
+      catWin.style.top = y + 'px';
+      catWin.style.width = w + 'px';
+      catWin.classList.add('floating');
+      clamp(catWin);
+      raise(catWin);
+      if (!reduce) catWin.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+
+      var toggleCatMax = function () { catWin.classList.toggle('max'); };
+      draggable(catWin, catWin.querySelector('.bar'), toggleCatMax);
+      catWin.querySelector('.close').addEventListener('click', closeMaxwell);
+      catWin.querySelector('.minimize').addEventListener('click', function () { catWin.classList.add('min'); });
+      catWin.querySelector('.maximize').addEventListener('click', toggleCatMax);
+
+      catDock = el('button', 'app running cat-app');
+      catDock.setAttribute('aria-label', 'Maxwell');
+      catDock.title = 'Maxwell';
+      catDock.textContent = '=^.^=';
+      catDock.addEventListener('click', function () {
+        catDock.classList.remove('bounce'); void catDock.offsetWidth; catDock.classList.add('bounce');
+        if (catWin.classList.contains('min')) { catWin.classList.remove('min'); raise(catWin); }
+        else catWin.classList.add('min');
+      });
+      dock.parentNode.append(catDock);
+      print('maxwell has entered the chat.', 'ok');
+    }
+    function closeMaxwell() {
+      if (!catWin) return;
+      var w = catWin, d = catDock;
+      catWin = catDock = null;
+      w.classList.add('closed');
+      d.remove();
+      setTimeout(function () { w.remove(); }, reduce ? 0 : 300);
+    }
 
     /* ================= intro ================= */
     var steps = [].slice.call(document.querySelectorAll('.step'));
@@ -648,11 +723,11 @@
           'role.txt': F("I'm a cybersecurity and networking contractor"),
           'history.log': F('In the past, I researched HCI and Critical infrastructure'),
           'maxwell.gif': F(null),
-          '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\nsl\nsl\nwhy do i keep typing sl'),
+          '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\ntelnet towel.blinkenlights.nl\nsl\nsl\nwhy do i keep typing sl'),
           '.secrets': D({
             'flag.txt': F('ZmxhZ3t5MHVfZjB1bmRfdGgzX2M0dH0='),
             'hint.txt': F('flags look weird when they are encoded.\nbase64 -d might help. then: ctf submit <flag>'),
-            'todo.txt': F('- pet maxwell\n- patch everything\n- stop typing sl\n- it was DNS')
+            'todo.txt': F('- pet maxwell\n- patch everything\n- stop typing sl\n- finish the ascii film (towel)\n- it was DNS')
           })
         }),
         maxwell: D({ 'treats.txt': F('nom.') }, true)
@@ -744,7 +819,7 @@
       '     _____\n' +
       '  ___|___|____   ________________   ________________\n' +
       ' |  _      _  |=|  []  []  []    |=|  []  []  []    |\n' +
-      ' | |_|    |_| | |  KIM EXPRESS   | |                |\n' +
+      ' | |_|    |_| | |                | |                |\n' +
       ' |____________|=|________________|=|________________|\n' +
       '   (O)    (O)     (O)        (O)     (O)        (O)';
     function sl() {
@@ -825,6 +900,7 @@
     function cat(args) {
       if (!args.length) return print('cat: meow? (try: cat role.txt)', 'dim');
       args.forEach(function (a) {
+        if (a === 'maxwell') return openMaxwell();
         var p = resolve(a), n = node(p);
         if (p === '/etc/shadow') return print('cat: /etc/shadow: Permission denied. bold move though.', 'err');
         if (p === '/dev/random') return print(Array.from({ length: 64 }, function () { return String.fromCharCode(33 + Math.random() * 94 | 0); }).join(''));
@@ -903,7 +979,8 @@
       'Knock knock. Race condition. Who\'s there?',
       'A packet walks into a bar. The bartender says "TTL expired, you\'re cut off."',
       'Real hackers type with their eyes closed. That\'s why there are so many typos.',
-      'sudo: the magic word, but for computers.'
+      'sudo: the magic word, but for computers.',
+      'Bored? telnet towel.blinkenlights.nl'
     ];
 
     function whois(a) {
@@ -1053,6 +1130,7 @@
     ];
     async function telnet(a) {
       var host = a[0] || '';
+      if (!host) return print('usage: telnet <host>  (try a towel)', 'err');
       if (host !== 'towel.blinkenlights.nl') return print('telnet: Unable to connect to remote host: Connection refused', 'err');
       print('Trying 127.0.0.1...\nConnected to towel.blinkenlights.nl.\nEscape character is \'^]\'.', 'dim');
       var screenEl = el('div', 'line art ok');
@@ -1248,7 +1326,8 @@
       }],
       date:     ['print the date', function () { print(new Date().toString()); }],
       history:  ['command history', function () {
-        print(hist.map(function (h, i) { return String(i + 1).padStart(4) + '  ' + h; }).join('\n'));
+        var saved = node(HOME + '/.bash_history').t.split('\n');
+        print(saved.concat(hist).map(function (h, i) { return String(i + 1).padStart(4) + '  ' + h; }).join('\n'));
       }],
       man:      ['read the manual', function (a) {
         if (!a.length) return print('What manual page do you want?\nFor example, try \'man maxwell\'.');
