@@ -723,11 +723,11 @@
           'role.txt': F("I'm a cybersecurity and networking contractor"),
           'history.log': F('In the past, I researched HCI and Critical infrastructure'),
           'maxwell.gif': F(null),
-          '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\nsl\nsl\nwhy do i keep typing sl'),
+          '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\ntelnet towel.blinkenlights.nl\nsl\nsl\nwhy do i keep typing sl'),
           '.secrets': D({
             'flag.txt': F('ZmxhZ3t5MHVfZjB1bmRfdGgzX2M0dH0='),
             'hint.txt': F('flags look weird when they are encoded.\nbase64 -d might help. then: ctf submit <flag>'),
-            'todo.txt': F('- pet maxwell\n- patch everything\n- stop typing sl\n- it was DNS')
+            'todo.txt': F('- pet maxwell\n- patch everything\n- stop typing sl\n- finish the ascii film (towel)\n- it was DNS')
           })
         }),
         maxwell: D({ 'treats.txt': F('nom.') }, true)
@@ -979,7 +979,8 @@
       'Knock knock. Race condition. Who\'s there?',
       'A packet walks into a bar. The bartender says "TTL expired, you\'re cut off."',
       'Real hackers type with their eyes closed. That\'s why there are so many typos.',
-      'sudo: the magic word, but for computers.'
+      'sudo: the magic word, but for computers.',
+      'Bored? telnet towel.blinkenlights.nl'
     ];
 
     function whois(a) {
@@ -1129,6 +1130,7 @@
     ];
     async function telnet(a) {
       var host = a[0] || '';
+      if (!host) return print('usage: telnet <host>  (try a towel)', 'err');
       if (host !== 'towel.blinkenlights.nl') return print('telnet: Unable to connect to remote host: Connection refused', 'err');
       print('Trying 127.0.0.1...\nConnected to towel.blinkenlights.nl.\nEscape character is \'^]\'.', 'dim');
       var screenEl = el('div', 'line art ok');
@@ -1324,7 +1326,8 @@
       }],
       date:     ['print the date', function () { print(new Date().toString()); }],
       history:  ['command history', function () {
-        print(hist.map(function (h, i) { return String(i + 1).padStart(4) + '  ' + h; }).join('\n'));
+        var saved = node(HOME + '/.bash_history').t.split('\n');
+        print(saved.concat(hist).map(function (h, i) { return String(i + 1).padStart(4) + '  ' + h; }).join('\n'));
       }],
       man:      ['read the manual', function (a) {
         if (!a.length) return print('What manual page do you want?\nFor example, try \'man maxwell\'.');
