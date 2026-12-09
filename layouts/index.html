@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nathan Kim</title>
+  <meta name="description" content="Nathan Kim: cybersecurity and networking contractor.">
+  <meta name="theme-color" content="#07090c">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2307090c'/><text x='6' y='22' font-family='monospace' font-size='16' fill='%2339ff88'>&gt;_</text></svg>">
+  <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js")</script>
+  <style>
+    :root {
+      --bg: #07090c;
+      --panel: rgba(13, 17, 23, 0.82);
+      --border: rgba(57, 255, 136, 0.18);
+      --fg: #d7e2ea;
+      --muted: #6b7a88;
+      --accent: #39ff88;
+      --accent-dim: rgba(57, 255, 136, 0.12);
+      --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--mono);
+      font-size: clamp(14px, 1.6vw, 16px);
+      line-height: 1.7;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* faint grid + glow backdrop */
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 50% 40%, rgba(57,255,136,0.08), transparent 70%),
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px) 0 0 / 32px 32px;
+      pointer-events: none;
+      z-index: -2;
+    }
+    /* scanlines */
+    body::after {
+      content: "";
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
+      pointer-events: none;
+      z-index: 10;
+      mix-blend-mode: multiply;
+    }
+    canvas#rain { position: fixed; inset: 0; z-index: -1; opacity: 0.18; }
+
+    .term {
+      width: min(720px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 30px 80px -20px rgba(0,0,0,0.8), 0 0 60px -10px rgba(57,255,136,0.15);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+    .bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #2a323c; }
+    .dot:nth-child(1) { background: #ff5f57; }
+    .dot:nth-child(2) { background: #febc2e; }
+    .dot:nth-child(3) { background: #28c840; }
+    .bar-title { flex: 1; text-align: center; color: var(--muted); font-size: 0.8em; margin-right: 52px; }
+
+    .body { padding: clamp(20px, 4vw, 36px); }
+    .line { white-space: pre-wrap; word-break: break-word; }
+    .cmd { color: var(--muted); }
+    .cmd .p { color: var(--accent); }
+    .out { margin: 4px 0 22px; }
+    h1 {
+      font-size: clamp(2rem, 7vw, 3.4rem);
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+      text-shadow: 0 0 24px rgba(57,255,136,0.35);
+    }
+    h1 .hl { color: var(--accent); }
+    p.out { font-size: 1.05em; }
+    .tag {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 4px;
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+    .cat {
+      display: block;
+      width: min(220px, 60%);
+      margin-top: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      image-rendering: auto;
+    }
+    .cursor {
+      display: inline-block;
+      width: 0.6em; height: 1.15em;
+      background: var(--accent);
+      vertical-align: text-bottom;
+      animation: blink 1s steps(1) infinite;
+      box-shadow: 0 0 8px var(--accent);
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* typing reveal (JS adds .typing; content is plain HTML without JS) */
+    .js .step { display: none; }
+    .js .step.shown { display: block; animation: fade .25s ease-out; }
+    @keyframes fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cursor { animation: none; }
+      canvas#rain { display: none; }
+      .js .step { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="rain" aria-hidden="true"></canvas>
+
+  <main class="term" aria-label="Nathan Kim">
+    <div class="bar" aria-hidden="true">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="bar-title">nathan@kim: ~</span>
+    </div>
+    <div class="body">
+      <div class="step"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span data-type>whoami</span></div></div>
+      <div class="step"><h1 class="out">Nathan <span class="hl">Kim</span></h1></div>
+
+      <div class="step"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span data-type>cat role.txt</span></div></div>
+      <div class="step"><p class="out">I'm a <span class="tag">cybersecurity</span> and <span class="tag">networking</span> contractor</p></div>
+
+      <div class="step"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span data-type>cat history.log</span></div></div>
+      <div class="step"><p class="out">In the past, I researched HCI and Critical infrastructure</p></div>
+
+      <div class="step"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span data-type>open maxwell.gif</span></div></div>
+      <div class="step"><img class="cat out" src="https://media.tenor.com/qJRMLPlR3_8AAAAi/maxwell-cat.gif" alt="Maxwell the cat spinning" width="220" height="220"></div>
+
+      <div class="step shown-always"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span class="cursor"></span></div></div>
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* --- matrix-style background --- */
+    if (!reduce) {
+      var c = document.getElementById('rain'), ctx = c.getContext('2d');
+      var chars = '01アイウエオカキクケコ<>/{}[]#$%&*+=;:'.split('');
+      var size = 16, cols, drops;
+      function resize() {
+        c.width = innerWidth; c.height = innerHeight;
+        cols = Math.ceil(c.width / size);
+        drops = Array.from({ length: cols }, function () { return Math.random() * -50; });
+      }
+      resize(); addEventListener('resize', resize);
+      var last = 0;
+      (function draw(t) {
+        requestAnimationFrame(draw);
+        if (t - last < 60) return; last = t;
+        ctx.fillStyle = 'rgba(7,9,12,0.12)';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#39ff88';
+        ctx.font = size + 'px monospace';
+        for (var i = 0; i < cols; i++) {
+          ctx.fillText(chars[(Math.random() * chars.length) | 0], i * size, drops[i] * size);
+          if (drops[i] * size > c.height && Math.random() > 0.975) drops[i] = 0;
+          drops[i] += 1;
+        }
+      })(0);
+    }
+
+    /* --- typed terminal sequence --- */
+    if (reduce) return;
+    document.documentElement.classList.add('js');
+    var steps = [].slice.call(document.querySelectorAll('.step'));
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    async function run() {
+      await wait(300);
+      for (var s of steps) {
+        var t = s.querySelector('[data-type]');
+        if (t) {
+          var text = t.textContent; t.textContent = '';
+          s.classList.add('shown');
+          for (var ch of text) { t.textContent += ch; await wait(45 + Math.random() * 45); }
+          await wait(220);
+        } else {
+          s.classList.add('shown');
+          await wait(260);
+        }
+      }
+    }
+    run();
+  })();
+  </script>
+</body>
+</html>
