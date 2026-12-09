@@ -221,15 +221,149 @@
     @keyframes bounce { 40% { transform: translateY(-10px); } }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+    /* ---------- cmatrix ---------- */
+    canvas#rain { transition: opacity .6s; }
+    body.cmatrix canvas#rain { opacity: 0.95; }
+    body.cmatrix .term, body.cmatrix .dock { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, visibility 0s .4s; }
+    .cm-hint {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      color: var(--accent); background: rgba(7,9,12,0.8); padding: 4px 12px; border-radius: 6px;
+      font-size: 13px; z-index: 30; display: none;
+    }
+    body.cmatrix .cm-hint { display: block; }
+
+    /* ---------- 中文 ink mode ---------- */
+    .ink {
+      --paper: #f1e9d6;
+      --ink: #1d1d1b;
+      --ink-soft: #4a4843;
+      --seal: #b8322a;
+      position: fixed; inset: 0; z-index: 50;
+      display: grid; place-items: center;
+      padding: 24px 72px 24px 24px;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 35%, rgba(255,255,255,0.55), transparent 70%),
+        linear-gradient(#efe6d1, #e6dcc4);
+      overflow: hidden;
+    }
+    .ink[hidden] { display: none; }
+    body.zh { overflow: hidden; }
+    body.zh::after, body.zh canvas#rain, body.zh .term, body.zh .dock { display: none; }
+    .ink .landscape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .ink .grain {
+      position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0.35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+
+    .hanging { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 18px 30px rgba(40,30,10,0.25)); }
+    .rod {
+      width: min(540px, 86vw); height: 16px; border-radius: 8px;
+      background: linear-gradient(#6b4a2b, #3a2614 60%, #24170c);
+      position: relative;
+    }
+    .rod::before, .rod::after {
+      content: ""; position: absolute; top: -3px; width: 14px; height: 22px; border-radius: 5px;
+      background: linear-gradient(#caa45a, #8a6a2c);
+    }
+    .rod::before { left: -10px; } .rod::after { right: -10px; }
+    .paper {
+      width: min(500px, 80vw);
+      height: min(70vh, 620px);
+      background:
+        linear-gradient(90deg, rgba(120,90,40,0.10), transparent 6%, transparent 94%, rgba(120,90,40,0.10)),
+        var(--paper);
+      border-left: 10px solid #d9c9a3; border-right: 10px solid #d9c9a3;
+      writing-mode: vertical-rl;
+      padding: 36px 28px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ink.unroll .paper { animation: unroll 1.1s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+    .zh-name {
+      font-family: "Ma Shan Zheng", "STXingkai", "KaiTi", "STKaiti", serif;
+      font-weight: 400;
+      font-size: clamp(56px, 11vh, 96px);
+      line-height: 1;
+      letter-spacing: .08em;
+      color: var(--ink);
+      text-shadow: 0 0 1px rgba(0,0,0,0.4);
+    }
+    .en-name { font-size: 13px; letter-spacing: .3em; color: var(--ink-soft); text-transform: uppercase; }
+    .zh-line { font-size: clamp(18px, 2.6vh, 22px); line-height: 1.9; letter-spacing: .18em; }
+    .zh-line .em { color: var(--seal); }
+    .ink .cat {
+      writing-mode: horizontal-tb;
+      width: 150px; height: 150px; margin: 0;
+      border: 6px solid #fffaf0; border-radius: 2px;
+      box-shadow: 0 0 0 1px #d4c39a;
+      background: #fffaf0;
+      position: absolute; left: 30px; bottom: 34px;
+    }
+    .seal {
+      writing-mode: horizontal-tb;
+      display: grid; grid-template-columns: 1fr 1fr;
+      width: 54px; height: 54px; padding: 4px;
+      background: var(--seal); color: #f8e8dc;
+      font-family: "Ma Shan Zheng", "KaiTi", "STKaiti", serif; font-size: 20px; line-height: 1;
+      border-radius: 4px;
+      box-shadow: inset 0 0 0 2px #f8e8dc, inset 0 0 0 4px var(--seal);
+      place-items: center;
+      transform: rotate(-4deg);
+      opacity: .92;
+      position: absolute; right: 40px; bottom: 40px;
+    }
+    .side-scroll {
+      position: fixed; right: 14px; top: 50%; transform: translateY(-50%);
+      z-index: 60;
+      display: flex; flex-direction: column; align-items: center;
+      background: none; border: 0; cursor: pointer; padding: 0;
+      font-family: "Ma Shan Zheng", "KaiTi", "STKaiti", serif;
+      color: var(--ink, #1d1d1b);
+    }
+    .side-scroll .knob { width: 46px; height: 10px; border-radius: 5px; background: linear-gradient(#6b4a2b, #24170c); }
+    .side-scroll .roll {
+      writing-mode: vertical-rl;
+      width: 36px; padding: 12px 0;
+      background: #f6efdc; border-left: 3px solid #d9c9a3; border-right: 3px solid #d9c9a3;
+      font-size: 20px; letter-spacing: .2em;
+      display: flex; align-items: center; gap: 8px;
+      transition: padding .3s ease;
+      box-shadow: 0 6px 18px rgba(40,30,10,0.25);
+    }
+    .side-scroll .roll small { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: #b8322a; }
+    .side-scroll:hover .roll, .side-scroll:focus-visible .roll { padding: 22px 0; }
+    .side-scroll:focus-visible { outline: 2px solid #b8322a; outline-offset: 4px; border-radius: 4px; }
+    @media (max-width: 600px) {
+      .ink { padding: 16px 60px 16px 12px; }
+      .paper { padding: 24px 18px; gap: 16px; }
+      .ink .cat { width: 104px; height: 104px; left: 20px; bottom: 24px; border-width: 4px; }
+      .seal { right: 24px; bottom: 28px; width: 46px; height: 46px; font-size: 17px; }
+      .zh-line { font-size: 17px; letter-spacing: .12em; }
+      .side-scroll { right: 8px; }
+    }
+
     @media (max-width: 600px) {
       body { padding: 12px 12px 88px; }
       .term.max { left: 6px !important; top: 6px !important; right: 6px; bottom: 80px; }
+    }
+    @media (max-height: 560px) {
+      .paper { height: calc(100vh - 80px); width: min(560px, 82vw); padding: 18px 20px; gap: 14px; }
+      .zh-name { font-size: 15vh; }
+      .zh-line { font-size: 15px; line-height: 1.7; letter-spacing: .1em; }
+      .ink .cat { position: static; width: 84px; height: 84px; align-self: flex-end; border-width: 4px; }
+      .seal { position: static; align-self: flex-end; width: 42px; height: 42px; font-size: 15px; }
     }
     @media (prefers-reduced-motion: reduce) {
       canvas#rain { display: none; }
       .term, .term.min, .term.closed { transition: none; }
       .js .step { display: block; }
       .app.bounce { animation: none; }
+      .ink.unroll .paper { animation: none; }
+      .side-scroll .roll { transition: none; }
     }
   </style>
 </head>
@@ -270,6 +404,76 @@
   <nav class="dock" aria-label="Dock">
     <button class="app running" id="dock-term" aria-label="Terminal" title="Terminal">&gt;_</button>
   </nav>
+  <div class="cm-hint" aria-hidden="true">press any key to exit</div>
+
+  <section class="ink" id="ink" lang="zh-CN" aria-label="金拿旦" hidden>
+    <svg class="landscape" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <filter id="brush" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="3" seed="7"/>
+          <feDisplacementMap in="SourceGraphic" scale="22"/>
+        </filter>
+        <filter id="far" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.04" numOctaves="2" seed="2"/>
+          <feDisplacementMap in="SourceGraphic" scale="16"/>
+          <feGaussianBlur stdDeviation="3"/>
+        </filter>
+        <linearGradient id="wash-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2b2a27" stop-opacity=".28"/>
+          <stop offset=".7" stop-color="#2b2a27" stop-opacity=".04"/>
+        </linearGradient>
+        <linearGradient id="wash-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1d1d1b" stop-opacity=".55"/>
+          <stop offset=".75" stop-color="#1d1d1b" stop-opacity=".05"/>
+        </linearGradient>
+        <linearGradient id="wash-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#121211" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#121211" stop-opacity=".35"/>
+        </linearGradient>
+        <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#efe6d1" stop-opacity="0"/>
+          <stop offset="1" stop-color="#efe6d1" stop-opacity=".95"/>
+        </linearGradient>
+      </defs>
+      <circle cx="1170" cy="190" r="58" fill="#b8322a" opacity=".82"/>
+      <g fill="none" stroke="#1d1d1b" stroke-width="2.2" stroke-linecap="round" opacity=".7">
+        <path d="M300 170 q8 -9 16 0 q8 -9 16 0"/>
+        <path d="M350 140 q6 -7 12 0 q6 -7 12 0"/>
+        <path d="M395 182 q5 -6 10 0 q5 -6 10 0"/>
+      </g>
+      <path filter="url(#far)" fill="url(#wash-far)" d="M0 560 C 90 470, 160 380, 240 430 S 380 300, 470 380 S 600 470, 700 400 S 860 250, 960 340 S 1120 430, 1220 360 S 1360 300, 1440 350 L1440 900 L0 900Z"/>
+      <rect x="0" y="470" width="1440" height="200" fill="url(#mist)"/>
+      <path filter="url(#brush)" fill="url(#wash-mid)" d="M0 680 C 70 600, 120 520, 190 560 S 290 470, 360 540 S 460 640, 560 600 S 700 560, 780 620 S 900 700, 1010 610 S 1140 520, 1220 590 S 1360 640, 1440 600 L1440 900 L0 900Z"/>
+      <rect x="0" y="650" width="1440" height="140" fill="url(#mist)"/>
+      <path filter="url(#brush)" fill="url(#wash-near)" d="M0 820 C 60 780, 120 740, 190 770 S 300 820, 380 800 S 520 760, 600 810 S 760 860, 880 830 S 1040 780, 1140 820 S 1320 860, 1440 830 L1440 900 L0 900Z"/>
+      <g fill="none" stroke="#121211" stroke-linecap="round" filter="url(#brush)" opacity=".85">
+        <path stroke-width="7" d="M110 800 C 115 760, 104 730, 122 700"/>
+        <path stroke-width="3" d="M120 712 C 90 690, 70 692, 52 680"/>
+        <path stroke-width="3" d="M118 735 C 150 715, 168 718, 190 705"/>
+        <path stroke-width="2" d="M70 684 l-14 -6 M88 694 l-6 -14 M160 714 l10 -14 M180 708 l16 -4"/>
+      </g>
+    </svg>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="hanging">
+      <div class="rod" aria-hidden="true"></div>
+      <div class="paper">
+        <h1 class="zh-name">金拿旦</h1>
+        <p class="en-name" lang="en">Nathan Kim</p>
+        <p class="zh-line">我是一名<span class="em">网络安全</span>与<span class="em">网络工程</span>承包商</p>
+        <p class="zh-line">我曾研究人机交互与关键基础设施</p>
+        <img class="cat" src="https://media.tenor.com/qJRMLPlR3_8AAAAi/maxwell-cat.gif" alt="转圈的猫 Maxwell" width="150" height="150">
+        <div class="seal" aria-hidden="true"><span>旦</span><span>金</span><span>印</span><span>拿</span></div>
+      </div>
+      <div class="rod" aria-hidden="true"></div>
+    </div>
+
+    <button class="side-scroll" id="to-cli" aria-label="Switch back to CLI mode" title="返回终端 · back to CLI">
+      <span class="knob"></span>
+      <span class="roll">返回终端<small>CLI</small></span>
+      <span class="knob"></span>
+    </button>
+  </section>
 
   <script>
   (function () {
@@ -384,12 +588,22 @@
     /* ================= intro ================= */
     var steps = [].slice.call(document.querySelectorAll('.step'));
     steps.forEach(function (s) { var t = s.querySelector('[data-type]'); if (t) t.dataset.full = t.textContent; });
-    var runId = 0, skipping = false;
+    var runId = 0, skipping = false, booting = false;
     function wait(ms) { return new Promise(function (r) { skipping ? r() : setTimeout(r, ms); }); }
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
+    // sleep that wakes early when the running command is cancelled (Ctrl+C / tap)
+    function nap(ms) {
+      return new Promise(function (r) {
+        var t0 = Date.now();
+        (function tick() { if (cancelled() || Date.now() - t0 >= ms) r(); else setTimeout(tick, 40); })();
+      });
+    }
+    var job = null;
+    function cancelled() { return !!(job && job.cancelled); }
 
     async function intro() {
       var id = ++runId;
+      booting = true;
       skipping = reduce;
       form.hidden = true;
       steps.forEach(function (s) { s.classList.remove('shown'); });
@@ -414,6 +628,7 @@
         }
       }
       if (id !== runId) return;
+      booting = false;
       if (!out.childNodes.length) print('type `help` to look around.', 'dim');
       form.hidden = false;
       scrollEnd();
@@ -435,7 +650,8 @@
           'maxwell.gif': F(null),
           '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\nsl\nsl\nwhy do i keep typing sl'),
           '.secrets': D({
-            'flag.txt': F('flag{y0u_f0und_th3_c4t}'),
+            'flag.txt': F('ZmxhZ3t5MHVfZjB1bmRfdGgzX2M0dH0='),
+            'hint.txt': F('flags look weird when they are encoded.\nbase64 -d might help. then: ctf submit <flag>'),
             'todo.txt': F('- pet maxwell\n- patch everything\n- stop typing sl\n- it was DNS')
           })
         }),
@@ -503,14 +719,21 @@
       if (cur) lines.push(cur);
       return lines.length ? lines : [''];
     }
-    function cowsay(msg) {
+    var CAT = [
+      '        \\    /\\_/\\',
+      '         \\  ( o.o )',
+      '             > ^ <',
+      '            /     \\',
+      '           (  | |  )~'
+    ].join('\n');
+    function cowsay(msg, animal) {
       var lines = wrapText(msg || 'moo', 40);
       var w = Math.max.apply(null, lines.map(function (l) { return l.length; }));
       var body = lines.length === 1 ? ['< ' + lines[0] + ' >'] : lines.map(function (l, i) {
         var e = i === 0 ? ['/', '\\'] : i === lines.length - 1 ? ['\\', '/'] : ['|', '|'];
         return e[0] + ' ' + l + ' '.repeat(w - l.length) + ' ' + e[1];
       });
-      return [' ' + '_'.repeat(w + 2)].concat(body, [' ' + '-'.repeat(w + 2), COW]).join('\n');
+      return [' ' + '_'.repeat(w + 2)].concat(body, [' ' + '-'.repeat(w + 2), animal || COW]).join('\n');
     }
 
     var SMOKE = [
@@ -617,6 +840,7 @@
       var t = args[0];
       if (t === '-') t = oldpwd;
       var p = resolve(t), n = node(p);
+      if (p === '/dev/null') return print('you stare into the void. it stares back.', 'dim');
       if (!n) return print('cd: no such file or directory: ' + args[0], 'err');
       if (!n.d) return print('cd: not a directory: ' + args[0], 'err');
       if (n.locked) return print('cd: permission denied: ' + args[0], 'err');
@@ -626,13 +850,17 @@
     async function ping(args) {
       var host = args.filter(function (a) { return a[0] !== '-'; })[0];
       if (!host) return print('ping: usage error: Destination address required', 'err');
-      var cat = /maxwell/i.test(host);
-      print('PING ' + host + ' (' + (cat ? '10.0.0.9' : '127.0.0.1') + ') 56(84) bytes of data.');
+      var cat = /maxwell/i.test(host), google = /^(8\.8\.8\.8|8\.8\.4\.4|google\.com)$/.test(host);
+      print('PING ' + host + ' (' + (cat ? '10.0.0.9' : google ? '8.8.8.8' : '127.0.0.1') + ') 56(84) bytes of data.');
+      var sent = 0;
       for (var i = 1; i <= 4; i++) {
-        await sleep(450);
-        print('64 bytes from ' + host + ': icmp_seq=' + i + ' ttl=64 time=' + (cat ? 'meow' : (8 + Math.random() * 20).toFixed(1)) + ' ms');
+        await nap(450);
+        if (cancelled()) break;
+        sent++;
+        print('64 bytes from ' + host + ': icmp_seq=' + i + ' ttl=' + (google ? 117 : 64) + ' time=' +
+          (cat ? 'meow' : (8 + Math.random() * 20).toFixed(1)) + ' ms' + (google ? '  (google says hi)' : ''));
       }
-      print('--- ' + host + ' ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss', 'dim');
+      print('--- ' + host + ' ping statistics ---\n' + sent + ' packets transmitted, ' + sent + ' received, 0% packet loss', 'dim');
     }
 
     async function hack() {
@@ -643,19 +871,338 @@
         ['[*] bypassing firewall with a strongly worded letter', 'dim'],
         ['[*] downloading more RAM', 'dim']
       ];
-      for (var l of lines) { await sleep(420); print(l[0], l[1]); }
+      for (var l of lines) { await nap(420); if (cancelled()) return; print(l[0], l[1]); }
       var bar = printHTML('[          ] 0%', 'ok');
-      for (var i = 1; i <= 10; i++) { await sleep(120); bar.textContent = '[' + '#'.repeat(i) + ' '.repeat(10 - i) + '] ' + i * 10 + '%'; }
+      for (var i = 1; i <= 10; i++) { await nap(120); if (cancelled()) return; bar.textContent = '[' + '#'.repeat(i) + ' '.repeat(10 - i) + '] ' + i * 10 + '%'; }
       await sleep(300);
       print('[+] ACCESS GRANTED', 'ok');
       print('[i] congrats, you hacked a public static website.', 'dim');
     }
 
+    function ts() {
+      var d = new Date(), z = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+    }
+    function upMins() { return Math.max(1, Math.round((Date.now() - loaded) / 60000)); }
+
+    var FORTUNES = [
+      "There's no place like 127.0.0.1.",
+      "It's not DNS.\nThere's no way it's DNS.\nIt was DNS.",
+      'The S in IoT stands for security.',
+      'There are 10 types of people: those who understand binary and those who don\'t.',
+      'Have you tried turning it off and on again?',
+      'The cloud is just someone else\'s computer.',
+      'To err is human. To really mess things up, you need root.',
+      'Why do programmers prefer dark mode? Because light attracts bugs.',
+      'I would tell you a UDP joke, but you might not get it.',
+      'A SQL query walks into a bar, walks up to two tables and asks: "Can I join you?"',
+      'chmod 777: the permissions equivalent of giving up.',
+      'Maxwell has root. Maxwell has always had root.',
+      'Security is a process, not a product.',
+      '"It works on my machine." — every outage, ever.',
+      'Knock knock. Race condition. Who\'s there?',
+      'A packet walks into a bar. The bartender says "TTL expired, you\'re cut off."',
+      'Real hackers type with their eyes closed. That\'s why there are so many typos.',
+      'sudo: the magic word, but for computers.'
+    ];
+
+    function whois(a) {
+      var d = (a[0] || '').toLowerCase();
+      if (!d) return print('usage: whois <domain>', 'err');
+      if (d !== 'nathankim.net' && d !== 'kim') return print('No match for "' + d.toUpperCase() + '".', 'err');
+      print([
+        'Domain Name: NATHANKIM.NET',
+        'Registrant Name: Nathan Kim',
+        'Registrant Organization: Independent Contractor',
+        'Registrant Role: Cybersecurity & Networking',
+        'Registrant Email: REDACTED FOR PRIVACY (spam bots, go home)',
+        'Admin Contact: Maxwell (the cat)',
+        'Tech Contact: also Maxwell',
+        'Name Server: it-was-dns.kim',
+        'Domain Status: clientSpinProhibited',
+        'Registrar Abuse Contact: please do not abuse the cat'
+      ].join('\n'));
+    }
+
+    async function nmap(a) {
+      var t = a.filter(function (x) { return x[0] !== '-'; })[0];
+      if (!t) return print('Nmap: no targets specified. try: nmap localhost', 'err');
+      print('Starting Nmap 7.95 ( https://nmap.org ) at ' + ts());
+      await nap(1100);
+      if (cancelled()) return;
+      print('Nmap scan report for ' + t + ' (127.0.0.1)\nHost is up (0.00013s latency).\nNot shown: 996 closed tcp ports (reset)');
+      printHTML('PORT     STATE SERVICE\n22/tcp   <span class="ok">open</span>  ssh\n80/tcp   <span class="ok">open</span>  http\n443/tcp  <span class="ok">open</span>  https\n1337/tcp <span class="ok">open</span>  <span class="img">maxwell-spin</span>');
+      print('\nNmap done: 1 IP address (1 host up) scanned in 1.13 seconds', 'dim');
+    }
+
+    async function traceroute(a) {
+      var t = a.filter(function (x) { return x[0] !== '-'; })[0];
+      if (!t) return print('usage: traceroute <host>', 'err');
+      print('traceroute to ' + t + ', 30 hops max, 60 byte packets');
+      var hops = [
+        'router.lan (192.168.1.1)  0.812 ms',
+        'maxwells-router.kim (10.0.0.9)  meow ms',
+        'isp-core-1.backbone.net (100.64.0.1)  9.204 ms',
+        '* * *',
+        'it-was-dns.resolver (53.53.53.53)  12.117 ms',
+        t + '  14.002 ms'
+      ];
+      for (var i = 0; i < hops.length; i++) {
+        await nap(500);
+        if (cancelled()) return;
+        print(String(i + 1).padStart(2) + '  ' + hops[i]);
+      }
+    }
+
+    async function top() {
+      print('press q or Ctrl+C (or tap) to quit', 'dim');
+      var pre = el('div', 'line art');
+      out.append(pre);
+      job.onKey = function (e) { if (e.key === 'q') { job.cancelled = true; e.preventDefault(); } };
+      var r = function (n, d) { return (n + Math.random() * d).toFixed(1); };
+      while (!cancelled()) {
+        pre.textContent = [
+          'top - ' + new Date().toTimeString().slice(0, 8) + ' up ' + upMins() + ' min,  load average: 0.99, 0.99, 0.99',
+          'Tasks:   6 total,   1 running,   5 sleeping',
+          '%Cpu(s): ' + r(97, 2.9) + ' us (maxwell),  0.1 sy,  0.0 ni',
+          'MiB Mem:  8192 total,  1337 free,  4242 used (treats)',
+          '',
+          '    PID USER      %CPU  %MEM  COMMAND',
+          '      1 maxwell   ' + r(98, 1.9).padStart(4) + '   4.2  spin --forever',
+          '   1337 nathan     ' + r(0.5, 1.5) + '   1.1  kimsh',
+          '     53 root       ' + r(0.1, 0.4) + '   0.2  dnsmasq  (it is always DNS)',
+          '    443 www-data   ' + r(0.1, 0.6) + '   0.8  nginx',
+          '     22 root       0.0   0.3  sshd',
+          '   2019 nathan     0.0   0.1  vim  (trapped since 2019)'
+        ].join('\n');
+        scrollEnd();
+        await nap(1000);
+      }
+    }
+
+    async function yes(a) {
+      var word = a.length ? a.join(' ') : 'y', box = el('div', 'line'), lines = [], t0 = Date.now();
+      out.append(box);
+      while (!cancelled() && Date.now() - t0 < 20000) {
+        for (var i = 0; i < 6; i++) lines.push(word);
+        if (lines.length > 200) lines.splice(0, lines.length - 200);
+        box.textContent = lines.join('\n');
+        scrollEnd();
+        await nap(30);
+      }
+      if (!cancelled()) print('yes: okay, you win. stopping after 20s. (Ctrl+C works too)', 'dim');
+    }
+
+    function b64(a) {
+      var decode = a.some(function (x) { return x === '-d' || x === '--decode'; });
+      var rest = a.filter(function (x) { return x[0] !== '-'; });
+      if (!rest.length) return print('usage: base64 [-d] <text|file>', 'err');
+      var n = node(resolve(rest[0]));
+      var src = n && !n.d && typeof n.t === 'string' ? n.t : rest.join(' ');
+      try { print(decode ? decodeURIComponent(escape(atob(src.trim()))) : btoa(unescape(encodeURIComponent(src)))); }
+      catch (e) { print('base64: invalid input', 'err'); }
+    }
+
+    var ctfSolved = false;
+    function ctf(a) {
+      if (a[0] !== 'submit') {
+        return printHTML('<span class="ok">=== CTF: find the cat ===</span>\n' +
+          'a flag is hidden somewhere on this machine.\n' +
+          'submit it with: <span class="ok">ctf submit flag{...}</span>\n' +
+          '<span class="dim">hint: hidden files start with a dot.</span>' +
+          (ctfSolved ? '\n<span class="ok">status: solved ✓</span>' : ''));
+      }
+      if ((a[1] || '').trim() !== 'flag{y0u_f0und_th3_c4t}') return print('wrong flag. keep digging.', 'err');
+      ctfSolved = true;
+      printHTML(esc([
+        '      ___________',
+        "     '._==_==_=_.'",
+        '     .-\\:      /-.',
+        '    | (|:.     |) |',
+        "     '-|:.     |-'",
+        '       \\::.    /',
+        "        '::. .'",
+        '          ) (',
+        "        _.' '._",
+        '       `-------`'
+      ].join('\n')), 'art ok');
+      print('FLAG ACCEPTED. you found the cat. Maxwell respects you.', 'ok');
+      showGif();
+    }
+
+    function cmatrix() {
+      if (reduce) return print('cmatrix: disabled because your system prefers reduced motion.', 'dim');
+      return new Promise(function (res) {
+        document.body.classList.add('cmatrix');
+        var stop = function (e) {
+          if (e) e.preventDefault();
+          removeEventListener('keydown', stop, true);
+          removeEventListener('pointerdown', stop, true);
+          document.body.classList.remove('cmatrix');
+          res();
+        };
+        setTimeout(function () { addEventListener('keydown', stop, true); addEventListener('pointerdown', stop, true); }, 400);
+      });
+    }
+
+    var FILM_CAT = [
+      '      /\\_/\\\n     ( o.o )\n      > ^ <',
+      '      /\\_/|\n     ( o.  )\n      > ^ /',
+      '      /\\_/\\\n     (     )\n      \\   /',
+      '      |\\_/\\\n     (  .o )\n      \\ ^ <'
+    ];
+    async function telnet(a) {
+      var host = a[0] || '';
+      if (host !== 'towel.blinkenlights.nl') return print('telnet: Unable to connect to remote host: Connection refused', 'err');
+      print('Trying 127.0.0.1...\nConnected to towel.blinkenlights.nl.\nEscape character is \'^]\'.', 'dim');
+      var screenEl = el('div', 'line art ok');
+      out.append(screenEl);
+      var show = function (txt) { var rows = txt.split('\n'); while (rows.length < 6) rows.push(''); screenEl.textContent = rows.join('\n'); scrollEnd(); };
+      var cards = [
+        ['\n\n          a long time ago, on a terminal\n          not so far away...', 2200],
+        ['\n\n              M A X W E L L\n             a film in ascii', 2000]
+      ];
+      for (var c of cards) { show(c[0]); await nap(c[1]); if (cancelled()) return; }
+      var captions = ['he spins.', 'he does not stop.', 'he never stops.'];
+      for (var k = 0; k < captions.length; k++) {
+        for (var f = 0; f < 12; f++) {
+          show('\n' + FILM_CAT[f % 4] + '\n\n          ' + captions[k]);
+          await nap(140);
+          if (cancelled()) return;
+        }
+      }
+      show('\n\n                THE END\n        (maxwell will return)');
+      await nap(1800);
+      if (cancelled()) return;
+      print('Connection closed by foreign host.', 'dim');
+    }
+
+    async function shutdown(a, line, reboot) {
+      print('Broadcast message from nathan@kim (pts/0):\n\nThe system is going down for ' + (reboot ? 'reboot' : 'poweroff') + ' NOW!', 'warn');
+      var svcs = ['maxwell-spin.service', 'kimsh.service', 'sshd.service', 'dns.service (it was DNS)', 'network.target'];
+      for (var s of svcs) { await sleep(260); printHTML('[  <span class="ok">OK</span>  ] Stopped ' + esc(s)); }
+      if (!reboot) { await sleep(400); print('reboot: system halted. (just kidding, booting back up)', 'dim'); }
+      await sleep(600);
+      screen.style.opacity = '0';
+      await sleep(reduce ? 0 : 900);
+      resetShell();
+      screen.style.opacity = '';
+      intro();
+    }
+
+    var lastExit = 0;
+    function exitCmd() {
+      if (Date.now() - lastExit < 5000) { lastExit = 0; print('logout', 'dim'); setTimeout(close, 250); return; }
+      lastExit = Date.now();
+      print("you can't escape that easily. (type exit again)", 'warn');
+    }
+
+    /* ----- ssh: interactive password prompt ----- */
+    var pending = null;
+    function ask(label, secret) {
+      return new Promise(function (res) {
+        pending = { res: res, label: label, secret: secret };
+        ps1.textContent = label;
+        input.type = secret ? 'password' : 'text';
+        input.value = '';
+        form.hidden = false;
+        scrollEnd();
+        input.focus({ preventScroll: true });
+      });
+    }
+    function answer(v) {
+      var p = pending; pending = null;
+      var d = el('div', 'line echo');
+      d.append(el('span', 'p', p.label), ' ', el('span', 'typed', v === null ? '^C' : p.secret ? '' : v));
+      out.append(d);
+      input.type = 'text';
+      setPrompt();
+      form.hidden = true;
+      p.res(v);
+    }
+    async function ssh(a) {
+      var target = a.filter(function (x) { return x[0] !== '-'; })[0] || '';
+      if (!/^maxwell@(kim|localhost|nathankim\.net|10\.0\.0\.9)$/.test(target)) {
+        return print('ssh: connect to host ' + (target.split('@').pop() || 'kim') + ' port 22: Connection refused', 'err');
+      }
+      print("The authenticity of host 'kim (10.0.0.9)' can't be established.\nED25519 key fingerprint is SHA256:m30wM30wm30wM30wm30w.\nWarning: Permanently added 'kim' to the list of known hosts.", 'dim');
+      for (var i = 0; i < 3; i++) {
+        var pw = await ask(target + "'s password:", true);
+        if (pw === null) return;
+        if (pw.trim().toLowerCase() === 'meow') {
+          print('Welcome to MaxwellOS 9.0 (GNU/Purr x86_64)\n\nLast login: forever ago from the couch', 'ok');
+          showGif();
+          await sleep(600);
+          print('maxwell@kim:~$ logout\nConnection to kim closed.', 'dim');
+          return;
+        }
+        print('Permission denied, please try again.', 'err');
+      }
+      print(target + ': Permission denied (purrblickey).', 'err');
+    }
+
+    /* ----- 中文 ink mode ----- */
+    var ink = $('#ink'), fontsLoaded = false;
+    function loadFonts() {
+      if (fontsLoaded) return;
+      fontsLoaded = true;
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&display=swap';
+      document.head.append(l);
+    }
+    function enterZh(animate) {
+      loadFonts();
+      ink.hidden = false;
+      document.documentElement.lang = 'zh-CN';
+      document.title = '金拿旦';
+      if (location.hash !== '#zh') history.replaceState(null, '', '#zh');
+      var finish = function () { document.body.classList.add('zh'); };
+      if (animate && !reduce) {
+        ink.classList.remove('unroll'); void ink.offsetWidth; ink.classList.add('unroll');
+        ink.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(150% at 50% 50%)' }],
+          { duration: 900, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = finish;
+      } else finish();
+    }
+    function exitZh() {
+      if (ink.hidden) return;
+      document.body.classList.remove('zh');
+      document.documentElement.lang = 'en';
+      document.title = 'Nathan Kim';
+      history.replaceState(null, '', location.pathname + location.search);
+      var done = function () {
+        ink.hidden = true;
+        if (state !== 'open') restore();
+        if (fine && !form.hidden) input.focus({ preventScroll: true });
+      };
+      if (reduce) return done();
+      ink.animate([{ clipPath: 'circle(150% at 100% 50%)' }, { clipPath: 'circle(0% at 100% 50%)' }],
+        { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = done;
+    }
+    $('#to-cli').addEventListener('click', exitZh);
+    function chinese() {
+      print('正在切换至中文模式… switching to 中文', 'ok');
+      return sleep(350).then(function () { enterZh(true); });
+    }
+
+    /* ----- konami code ----- */
+    var KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'], kpos = 0;
+    addEventListener('keydown', function (e) {
+      var k = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      kpos = k === KONAMI[kpos] ? kpos + 1 : (k === KONAMI[0] ? (kpos === 2 && KONAMI[kpos] !== k ? 2 : 1) : 0);
+      if (kpos < KONAMI.length) return;
+      kpos = 0;
+      setTimeout(function () { input.value = ''; }, 0);
+      var zh = !ink.hidden, target = zh ? $('.hanging') : term;
+      if (!reduce) target.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(1080deg)' }], { duration: 2400, easing: 'cubic-bezier(.5,0,.5,1)' });
+      if (!zh) { print('↑↑↓↓←→←→BA: maxwell mode activated.', 'ok'); showGif(); }
+    });
+
     var CMDS = {
       help:     ['show this list', function () {
         var names = Object.keys(CMDS);
         printHTML('available commands:\n' + names.map(function (k) {
-          return '  <span class="ok">' + k.padEnd(10) + '</span>' + esc(CMDS[k][0]);
+          return '  <span class="ok">' + k.padEnd(11) + '</span>' + esc(CMDS[k][0]);
         }).join('\n') + '\n\n<span class="dim">some things are hidden. look around.</span>');
       }],
       ls:       ['list directory contents (-a, -l)', ls],
@@ -668,9 +1215,17 @@
           return { USER: 'nathan', HOME: HOME, SHELL: '/bin/kimsh', PWD: cwd }[v];
         }));
       }],
-      cowsay:   ['a cow says things', function (a) { printHTML(esc(cowsay(a.join(' '))), 'art'); }],
+      cowsay:   ['a cow says things (-f maxwell)', function (a) {
+        var animal = COW;
+        if (a[0] === '-f') {
+          if (!/^(maxwell|cat)$/.test(a[1] || '')) return print("cowsay: could not find '" + (a[1] || '') + "' cowfile. try: cowsay -f maxwell hi", 'err');
+          animal = CAT; a = a.slice(2);
+        }
+        printHTML(esc(cowsay(a.join(' '), animal)), 'art');
+      }],
       sl:       ['you meant ls', sl],
       neofetch: ['system info', neofetch],
+      fortune:  ['words of wisdom', function () { print(FORTUNES[Math.random() * FORTUNES.length | 0]); }],
       open:     ['open a file', function (a) {
         if (!a.length) return print('open: missing file operand', 'err');
         var n = node(resolve(a[0]));
@@ -680,6 +1235,14 @@
         cat(a);
       }],
       ping:     ['send packets somewhere', ping],
+      traceroute: ['trace the route to a host', traceroute],
+      nmap:     ['scan ports (try: nmap localhost)', nmap],
+      whois:    ['domain lookup (try: whois nathankim.net)', whois],
+      top:      ['what is using the CPU', top],
+      base64:   ['encode / decode (-d)', b64],
+      ctf:      ['capture the flag challenge', ctf],
+      cmatrix:  ['follow the white rabbit', cmatrix],
+      chinese:  ['切换到中文 (switch to Chinese)', chinese],
       uname:    ['print system info (-a)', function (a) {
         print(a.indexOf('-a') > -1 ? 'KimOS kim 6.6.6-maxwell #1 SMP PREEMPT_CAT Dec 9 13:37:00 UTC 2026 x86_64 GNU/Linux' : 'KimOS');
       }],
@@ -694,7 +1257,8 @@
         print('No manual entry for ' + a[0], 'err');
       }],
       clear:    ['clear the screen', function () { clearScreen(); }],
-      exit:     ['close the terminal', function () { close(); }]
+      reboot:   ['turn it off and on again', function (a, l) { return shutdown(a, l, true); }],
+      exit:     ['close the terminal', exitCmd]
     };
 
     var HIDDEN = {
@@ -729,8 +1293,27 @@
       },
       'apt': function () { print('E: Could not open lock file - are you root?', 'err'); },
       'apt-get': function () { HIDDEN.apt(); },
-      git: function () { print('fatal: not a git repository (or any of the parent directories): .git', 'err'); },
-      ssh: function () { print('ssh: connect to host port 22: Connection refused. try the front door (https).', 'err'); },
+      git: function (a) {
+        if (a[0] === 'blame') return print('it was DNS.', 'warn');
+        print('fatal: not a git repository (or any of the parent directories): .git', 'err');
+      },
+      chmod: function (a) {
+        if (a.indexOf('/') > -1 && a.some(function (x) { return /^(0?777|a\+rwx)$/.test(x); })) return print('absolutely not.', 'err');
+        print('chmod: changing permissions: Read-only file system', 'err');
+      },
+      rickroll: function () {
+        print('never gonna give you up...', 'warn');
+        return sleep(900).then(function () { location.href = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'; });
+      },
+      telnet: telnet,
+      yes: yes,
+      htop: function () { return top(); },
+      shutdown: function (a, l) { return shutdown(a, l, false); },
+      poweroff: function (a, l) { return shutdown(a, l, false); },
+      logout: exitCmd,
+      zh: chinese,
+      '中文': chinese,
+      ssh: ssh,
       'xdg-open': function (a) { CMDS.open[1](a); },
       dig: function () { print("it's always DNS.", 'warn'); },
       nslookup: function () { HIDDEN.dig(); },
@@ -763,17 +1346,43 @@
       echoCmd(line);
       var trimmed = line.trim();
       if (!trimmed) return scrollEnd();
+      if (/^sudo\s+!!$/.test(trimmed)) {
+        hist.push(trimmed); hi = hist.length;
+        return print('you said please this time. still no.', 'warn');
+      }
+      if (trimmed.indexOf('!!') > -1) {
+        var prev = hist[hist.length - 1];
+        if (!prev) return print('kimsh: !!: event not found', 'err');
+        trimmed = trimmed.replace(/!!/g, prev);
+        print(trimmed, 'dim');
+      }
       hist.push(trimmed); hi = hist.length;
       var args = parse(trimmed), name = args.shift();
       var fn = CMDS[name] ? CMDS[name][1] : HIDDEN[name];
       if (!fn) return print(name + ': command not found' + (name === 'cls' ? ' (wrong OS, try clear)' : ''), 'err');
       form.hidden = true;
+      job = { cancelled: false, noCancel: name === 'sl' };
       try { await fn(args, trimmed); }
       catch (e) { print('kimsh: something broke: ' + e.message, 'err'); }
+      job = null;
+      if (booting) return;
       form.hidden = false;
       scrollEnd();
-      if (state === 'open') input.focus({ preventScroll: true });
+      if (state === 'open' && ink.hidden) input.focus({ preventScroll: true });
     }
+    function cancelJob() {
+      if (!job || job.cancelled || pending) return;
+      if (job.noCancel) return; // sl ignores Ctrl+C, just like the real one
+      job.cancelled = true;
+      print('^C', 'dim');
+    }
+    addEventListener('keydown', function (e) {
+      if (!job || pending) return;
+      if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); cancelJob(); }
+      else if (job.onKey) job.onKey(e);
+    });
+    screen.addEventListener('pointerdown', function () { if (job && form.hidden) cancelJob(); });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && !ink.hidden) exitZh(); });
 
     function complete() {
       var v = input.value, i = v.lastIndexOf(' ') + 1, word = v.slice(i), opts;
@@ -798,9 +1407,15 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = input.value; input.value = '';
+      if (pending) return answer(v);
       run(v);
     });
     input.addEventListener('keydown', function (e) {
+      if (pending) {
+        if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); answer(null); }
+        else if (e.key === 'Tab') e.preventDefault();
+        return;
+      }
       if (e.key === 'Tab') { e.preventDefault(); complete(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, hi - 1); input.value = hist[hi] || ''; }
       else if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ''; }
@@ -815,6 +1430,7 @@
 
     setPrompt();
     intro();
+    if (location.hash === '#zh') enterZh(false);
   })();
   </script>
 </body>
