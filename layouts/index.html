@@ -7,16 +7,20 @@
   <meta name="description" content="Nathan Kim: cybersecurity and networking contractor.">
   <meta name="theme-color" content="#07090c">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2307090c'/><text x='6' y='22' font-family='monospace' font-size='16' fill='%2339ff88'>&gt;_</text></svg>">
-  <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js")</script>
+  <script>document.documentElement.classList.add("js")</script>
   <style>
     :root {
       --bg: #07090c;
-      --panel: rgba(13, 17, 23, 0.82);
+      --panel: rgba(13, 17, 23, 0.86);
       --border: rgba(57, 255, 136, 0.18);
       --fg: #d7e2ea;
       --muted: #6b7a88;
       --accent: #39ff88;
       --accent-dim: rgba(57, 255, 136, 0.12);
+      --blue: #5cc8ff;
+      --pink: #ff7edb;
+      --red: #ff6b6b;
+      --yellow: #ffd866;
       --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,11 +33,11 @@
       line-height: 1.7;
       display: grid;
       place-items: center;
-      padding: 24px;
-      overflow-x: hidden;
+      padding: 24px 24px 96px;
+      overflow: hidden;
       -webkit-font-smoothing: antialiased;
+      font-variant-ligatures: none;
     }
-    /* faint grid + glow backdrop */
     body::before {
       content: "";
       position: fixed; inset: 0;
@@ -44,17 +48,17 @@
       pointer-events: none;
       z-index: -2;
     }
-    /* scanlines */
     body::after {
       content: "";
       position: fixed; inset: 0;
       background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
       pointer-events: none;
-      z-index: 10;
+      z-index: 100;
       mix-blend-mode: multiply;
     }
     canvas#rain { position: fixed; inset: 0; z-index: -1; opacity: 0.18; }
 
+    /* ---------- window ---------- */
     .term {
       width: min(720px, 100%);
       background: var(--panel);
@@ -64,23 +68,70 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      transform-origin: 50% 100%;
+      transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s, visibility 0s;
     }
+    .term.floating { position: fixed; margin: 0; }
+    .term.max {
+      position: fixed;
+      left: 12px !important; top: 12px !important; right: 12px; bottom: 84px;
+      width: auto !important;
+      border-radius: 10px;
+    }
+    .term.min { transform: translateY(60vh) scale(.08); }
+    .term.closed { transform: scale(.94); }
+    .term.min, .term.closed {
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: transform .28s cubic-bezier(.4,0,.8,.4), opacity .28s, visibility 0s .28s;
+    }
+    .term.dragging { transition: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 40px 100px -20px rgba(0,0,0,0.9), 0 0 80px -10px rgba(57,255,136,0.25); }
+
     .bar {
-      display: flex; align-items: center; gap: 8px;
-      padding: 12px 16px;
+      display: flex; align-items: center;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border);
       background: rgba(255,255,255,0.02);
+      user-select: none; -webkit-user-select: none;
+      touch-action: none;
+      cursor: grab;
     }
-    .dot { width: 12px; height: 12px; border-radius: 50%; background: #2a323c; }
-    .dot:nth-child(1) { background: #ff5f57; }
-    .dot:nth-child(2) { background: #febc2e; }
-    .dot:nth-child(3) { background: #28c840; }
-    .bar-title { flex: 1; text-align: center; color: var(--muted); font-size: 0.8em; margin-right: 52px; }
+    .term.dragging .bar { cursor: grabbing; }
+    .term.max .bar { cursor: default; }
+    .lights { display: flex; gap: 2px; }
+    .light {
+      width: 22px; height: 22px;
+      display: grid; place-items: center;
+      background: none; border: 0; padding: 0; cursor: pointer;
+      border-radius: 50%;
+    }
+    .light i {
+      width: 12px; height: 12px; border-radius: 50%;
+      display: grid; place-items: center;
+      color: rgba(0,0,0,0.65); font: 700 10px/1 system-ui, sans-serif; font-style: normal;
+    }
+    .light i::after { opacity: 0; transition: opacity .12s; }
+    .lights:hover .light i::after, .light:focus-visible i::after { opacity: 1; }
+    .light.close i { background: #ff5f57; } .light.close i::after { content: "×"; }
+    .light.minimize i { background: #febc2e; } .light.minimize i::after { content: "−"; }
+    .light.maximize i { background: #28c840; } .light.maximize i::after { content: "+"; }
+    .light:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .bar-title { flex: 1; text-align: center; color: var(--muted); font-size: 0.8em; margin-right: 66px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .body { padding: clamp(20px, 4vw, 36px); }
+    .screen {
+      padding: clamp(20px, 4vw, 36px);
+      max-height: min(72vh, 680px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(57,255,136,0.25) transparent;
+    }
+    .term.max .screen { max-height: none; flex: 1; }
     .line { white-space: pre-wrap; word-break: break-word; }
     .cmd { color: var(--muted); }
-    .cmd .p { color: var(--accent); }
+    .p { color: var(--accent); }
     .out { margin: 4px 0 22px; }
     h1 {
       font-size: clamp(2rem, 7vw, 3.4rem);
@@ -92,53 +143,109 @@
     }
     h1 .hl { color: var(--accent); }
     p.out { font-size: 1.05em; }
-    .tag {
-      display: inline-block;
-      padding: 1px 8px;
-      border-radius: 4px;
-      background: var(--accent-dim);
-      color: var(--accent);
-    }
+    .tag { display: inline-block; padding: 1px 8px; border-radius: 4px; background: var(--accent-dim); color: var(--accent); }
     .cat {
       display: block;
       width: min(220px, 60%);
-      margin-top: 8px;
+      height: auto;
+      margin: 8px 0 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: rgba(255,255,255,0.03);
-      image-rendering: auto;
     }
-    .cursor {
-      display: inline-block;
-      width: 0.6em; height: 1.15em;
-      background: var(--accent);
-      vertical-align: text-bottom;
-      animation: blink 1s steps(1) infinite;
-      box-shadow: 0 0 8px var(--accent);
-    }
-    @keyframes blink { 50% { opacity: 0; } }
 
-    /* typing reveal (JS adds .typing; content is plain HTML without JS) */
+    /* shell output */
+    #out .line { margin-bottom: 2px; }
+    #out .echo { margin-top: 6px; }
+    #out .echo .typed { color: var(--fg); }
+    .err { color: var(--red); }
+    .dim { color: var(--muted); }
+    .ok { color: var(--accent); }
+    .dir { color: var(--blue); font-weight: 600; }
+    .img { color: var(--pink); }
+    .hid { color: var(--muted); }
+    .warn { color: var(--yellow); }
+    .ls { display: flex; flex-wrap: wrap; column-gap: 2ch; }
+    .art { white-space: pre; overflow-x: auto; line-height: 1.25; }
+    .train-wrap { overflow: hidden; padding: 4px 0; }
+    .train { display: inline-block; white-space: pre; line-height: 1.2; color: var(--accent); font: inherit; font-variant-ligatures: none; }
+
+    .prompt { display: flex; align-items: baseline; gap: 1ch; margin-top: 6px; }
+    .prompt[hidden] { display: none; }
+    .prompt label { white-space: nowrap; }
+    .prompt input {
+      flex: 1; min-width: 0;
+      background: transparent; border: 0; outline: 0;
+      color: var(--fg);
+      font: inherit; font-size: max(16px, 1em);
+      caret-color: var(--accent);
+      padding: 0;
+    }
+
+    /* intro typing (content is plain HTML without JS) */
     .js .step { display: none; }
     .js .step.shown { display: block; animation: fade .25s ease-out; }
     @keyframes fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 
+    /* ---------- dock ---------- */
+    .dock {
+      position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+      display: none; gap: 8px; padding: 8px;
+      background: rgba(13,17,23,0.7);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      z-index: 20;
+    }
+    .js .dock { display: flex; }
+    .app {
+      position: relative;
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, #141b23, #07090c);
+      color: var(--accent);
+      font: 700 15px var(--mono);
+      cursor: pointer;
+      transition: transform .15s;
+    }
+    .app:hover { transform: translateY(-3px); }
+    .app:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .app::after {
+      content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+      width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+      opacity: 0; transition: opacity .2s;
+    }
+    .app.running::after { opacity: 1; }
+    .app.bounce { animation: bounce .5s ease; }
+    @keyframes bounce { 40% { transform: translateY(-10px); } }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (max-width: 600px) {
+      body { padding: 12px 12px 88px; }
+      .term.max { left: 6px !important; top: 6px !important; right: 6px; bottom: 80px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .cursor { animation: none; }
       canvas#rain { display: none; }
+      .term, .term.min, .term.closed { transition: none; }
       .js .step { display: block; }
+      .app.bounce { animation: none; }
     }
   </style>
 </head>
 <body>
   <canvas id="rain" aria-hidden="true"></canvas>
 
-  <main class="term" aria-label="Nathan Kim">
-    <div class="bar" aria-hidden="true">
-      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-      <span class="bar-title">nathan@kim: ~</span>
+  <main class="term" id="term" aria-label="Terminal">
+    <div class="bar" id="bar">
+      <div class="lights">
+        <button class="light close" id="btn-close" aria-label="Close terminal" title="Close"><i></i></button>
+        <button class="light minimize" id="btn-min" aria-label="Minimize terminal" title="Minimize"><i></i></button>
+        <button class="light maximize" id="btn-max" aria-label="Maximize terminal" title="Maximize"><i></i></button>
+      </div>
+      <span class="bar-title" id="title" aria-hidden="true">nathan@kim: ~</span>
     </div>
-    <div class="body">
+    <div class="screen" id="screen">
       <div class="step"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span data-type>whoami</span></div></div>
       <div class="step"><h1 class="out">Nathan <span class="hl">Kim</span></h1></div>
 
@@ -151,24 +258,38 @@
       <div class="step"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span data-type>open maxwell.gif</span></div></div>
       <div class="step"><img class="cat out" src="https://media.tenor.com/qJRMLPlR3_8AAAAi/maxwell-cat.gif" alt="Maxwell the cat spinning" width="220" height="220"></div>
 
-      <div class="step shown-always"><div class="line cmd" aria-hidden="true"><span class="p">$</span> <span class="cursor"></span></div></div>
+      <div id="out" aria-live="polite"></div>
+      <form class="prompt" id="prompt" autocomplete="off" hidden>
+        <label for="cmd" class="p" id="ps1">nathan@kim:~$</label>
+        <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-describedby="hint">
+        <span id="hint" class="sr">Type help for a list of commands.</span>
+      </form>
     </div>
   </main>
 
+  <nav class="dock" aria-label="Dock">
+    <button class="app running" id="dock-term" aria-label="Terminal" title="Terminal">&gt;_</button>
+  </nav>
+
   <script>
   (function () {
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var fine = matchMedia('(pointer: fine)').matches;
+    var $ = function (s) { return document.querySelector(s); };
+    var term = $('#term'), bar = $('#bar'), screen = $('#screen'), out = $('#out'),
+        form = $('#prompt'), input = $('#cmd'), ps1 = $('#ps1'), title = $('#title'), dock = $('#dock-term');
+    var loaded = Date.now();
 
-    /* --- matrix-style background --- */
+    /* ================= matrix rain ================= */
     if (!reduce) {
-      var c = document.getElementById('rain'), ctx = c.getContext('2d');
-      var chars = '01アイウエオカキクケコ<>/{}[]#$%&*+=;:'.split('');
+      var c = $('#rain'), ctx = c.getContext('2d');
+      var glyphs = '01アイウエオカキクケコ<>/{}[]#$%&*+=;:'.split('');
       var size = 16, cols, drops;
-      function resize() {
+      var resize = function () {
         c.width = innerWidth; c.height = innerHeight;
         cols = Math.ceil(c.width / size);
         drops = Array.from({ length: cols }, function () { return Math.random() * -50; });
-      }
+      };
       resize(); addEventListener('resize', resize);
       var last = 0;
       (function draw(t) {
@@ -179,34 +300,521 @@
         ctx.fillStyle = '#39ff88';
         ctx.font = size + 'px monospace';
         for (var i = 0; i < cols; i++) {
-          ctx.fillText(chars[(Math.random() * chars.length) | 0], i * size, drops[i] * size);
+          ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * size, drops[i] * size);
           if (drops[i] * size > c.height && Math.random() > 0.975) drops[i] = 0;
           drops[i] += 1;
         }
       })(0);
     }
 
-    /* --- typed terminal sequence --- */
-    if (reduce) return;
-    document.documentElement.classList.add('js');
+    /* ================= window manager ================= */
+    var state = 'open'; // open | min | closed
+    function detach() {
+      if (term.classList.contains('floating')) return;
+      var r = term.getBoundingClientRect();
+      term.style.width = r.width + 'px';
+      term.style.left = r.left + 'px';
+      term.style.top = r.top + 'px';
+      term.classList.add('floating');
+    }
+    function clamp() {
+      if (!term.classList.contains('floating')) return;
+      var w = term.offsetWidth;
+      if (w > innerWidth - 16) { term.style.width = (innerWidth - 16) + 'px'; w = innerWidth - 16; }
+      var x = parseFloat(term.style.left), y = parseFloat(term.style.top);
+      term.style.left = Math.min(Math.max(x, 80 - w), innerWidth - 80) + 'px';
+      term.style.top = Math.min(Math.max(y, 0), innerHeight - 48) + 'px';
+    }
+    addEventListener('resize', clamp);
+
+    var drag = null;
+    bar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('button') || term.classList.contains('max')) return;
+      detach();
+      var r = term.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      bar.setPointerCapture(e.pointerId);
+      term.classList.add('dragging');
+    });
+    bar.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      term.style.left = (e.clientX - drag.dx) + 'px';
+      term.style.top = (e.clientY - drag.dy) + 'px';
+      clamp();
+    });
+    function endDrag() { drag = null; term.classList.remove('dragging'); }
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    bar.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) toggleMax(); });
+
+    function toggleMax() {
+      var on = term.classList.toggle('max');
+      $('#btn-max').setAttribute('aria-label', on ? 'Restore terminal size' : 'Maximize terminal');
+      scrollEnd();
+    }
+    function minimize() {
+      if (state !== 'open') return;
+      state = 'min'; term.classList.add('min');
+    }
+    function close() {
+      state = 'closed'; term.classList.add('closed');
+      dock.classList.remove('running');
+    }
+    function restore() {
+      if (state === 'closed') {
+        // fresh launch: reset position, size and session
+        term.classList.remove('floating', 'max');
+        term.style.left = term.style.top = term.style.width = '';
+        resetShell();
+        intro();
+      }
+      state = 'open';
+      term.classList.remove('min', 'closed');
+      dock.classList.add('running');
+      if (!form.hidden && fine) input.focus({ preventScroll: true });
+    }
+    $('#btn-close').addEventListener('click', close);
+    $('#btn-min').addEventListener('click', minimize);
+    $('#btn-max').addEventListener('click', toggleMax);
+    dock.addEventListener('click', function () {
+      dock.classList.remove('bounce'); void dock.offsetWidth; dock.classList.add('bounce');
+      if (state === 'open') minimize(); else restore();
+    });
+
+    /* ================= intro ================= */
     var steps = [].slice.call(document.querySelectorAll('.step'));
-    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-    async function run() {
+    steps.forEach(function (s) { var t = s.querySelector('[data-type]'); if (t) t.dataset.full = t.textContent; });
+    var runId = 0, skipping = false;
+    function wait(ms) { return new Promise(function (r) { skipping ? r() : setTimeout(r, ms); }); }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
+
+    async function intro() {
+      var id = ++runId;
+      skipping = reduce;
+      form.hidden = true;
+      steps.forEach(function (s) { s.classList.remove('shown'); });
       await wait(300);
       for (var s of steps) {
+        if (id !== runId) return;
         var t = s.querySelector('[data-type]');
-        if (t) {
-          var text = t.textContent; t.textContent = '';
-          s.classList.add('shown');
-          for (var ch of text) { t.textContent += ch; await wait(45 + Math.random() * 45); }
-          await wait(220);
+        s.classList.add('shown');
+        if (t && !skipping) {
+          var full = t.dataset.full; t.textContent = '';
+          for (var ch of full) {
+            if (skipping) break;
+            t.textContent += ch;
+            await wait(40 + Math.random() * 40);
+            if (id !== runId) return;
+          }
+          t.textContent = full;
+          await wait(200);
         } else {
-          s.classList.add('shown');
-          await wait(260);
+          if (t) t.textContent = t.dataset.full;
+          await wait(240);
         }
       }
+      if (id !== runId) return;
+      if (!out.childNodes.length) print('type `help` to look around.', 'dim');
+      form.hidden = false;
+      scrollEnd();
+      if (fine && state === 'open') input.focus({ preventScroll: true });
     }
-    run();
+    term.addEventListener('pointerdown', function () { skipping = true; });
+    addEventListener('keydown', function () { skipping = true; });
+
+    /* ================= filesystem ================= */
+    function D(c, locked) { return { d: 1, c: c || {}, locked: locked }; }
+    function F(t) { return { t: t }; }
+    var HOME = '/home/nathan';
+    var GIF = 'https://media.tenor.com/qJRMLPlR3_8AAAAi/maxwell-cat.gif';
+    var fs = D({
+      home: D({
+        nathan: D({
+          'role.txt': F("I'm a cybersecurity and networking contractor"),
+          'history.log': F('In the past, I researched HCI and Critical infrastructure'),
+          'maxwell.gif': F(null),
+          '.bash_history': F('vim notes.txt\n:q\n:q!\n:wq\n^C^C^C\nhow do i exit vim\nsudo make me a sandwich\nsl\nsl\nwhy do i keep typing sl'),
+          '.secrets': D({
+            'flag.txt': F('flag{y0u_f0und_th3_c4t}'),
+            'todo.txt': F('- pet maxwell\n- patch everything\n- stop typing sl\n- it was DNS')
+          })
+        }),
+        maxwell: D({ 'treats.txt': F('nom.') }, true)
+      }),
+      etc: D({
+        hostname: F('kim'),
+        motd: F('Welcome to kim. Unauthorized access will be met with a spinning cat.'),
+        passwd: F('root:x:0:0:root:/root:/bin/bash\nnathan:x:1000:1000:Nathan Kim:/home/nathan:/bin/kimsh\nmaxwell:x:1001:1001:the cat:/home/maxwell:/bin/meow'),
+        shadow: F(null)
+      }),
+      root: D({}, true),
+      bin: D({}),
+      tmp: D({}),
+      dev: D({ 'null': F(''), 'random': F(null) }),
+      var: D({ log: D({ 'auth.log': F('Dec  9 13:37:00 kim sshd[1337]: Failed password for root from 127.0.0.1\nDec  9 13:37:01 kim sshd[1337]: Failed password for root from 127.0.0.1\nDec  9 13:37:02 kim sshd[1337]: maxwell: meow') }) })
+    });
+
+    var cwd = HOME, oldpwd = HOME;
+    function disp(p) { return p === HOME ? '~' : p.indexOf(HOME + '/') === 0 ? '~' + p.slice(HOME.length) : p; }
+    function resolve(p) {
+      if (!p || p === '~') return HOME;
+      p = p.replace(/^~(?=\/|$)/, HOME);
+      var parts = (p[0] === '/' ? p : cwd + '/' + p).split('/'), st = [];
+      parts.forEach(function (x) { if (!x || x === '.') return; if (x === '..') st.pop(); else st.push(x); });
+      return '/' + st.join('/');
+    }
+    function node(path) {
+      var n = fs;
+      for (var x of path.split('/').filter(Boolean)) {
+        if (!n.d || !Object.prototype.hasOwnProperty.call(n.c, x)) return null;
+        n = n.c[x];
+      }
+      return n;
+    }
+    function base(p) { return p.split('/').filter(Boolean).pop() || '/'; }
+
+    /* ================= output helpers ================= */
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+    function scrollEnd() { screen.scrollTop = screen.scrollHeight; }
+    function print(text, cls) { out.append(el('div', 'line' + (cls ? ' ' + cls : ''), text)); scrollEnd(); }
+    function printHTML(html, cls) { var d = el('div', 'line' + (cls ? ' ' + cls : '')); d.innerHTML = html; out.append(d); scrollEnd(); return d; }
+    function prompt() { return 'nathan@kim:' + disp(cwd) + '$'; }
+    function setPrompt() { ps1.textContent = prompt(); title.textContent = 'nathan@kim: ' + disp(cwd); }
+    function showGif() {
+      var img = el('img', 'cat'); img.src = GIF; img.alt = 'Maxwell the cat spinning'; img.width = 220; img.height = 220;
+      out.append(img); img.addEventListener('load', scrollEnd); scrollEnd();
+    }
+
+    /* ================= commands ================= */
+    var COW = [
+      '        \\   ^__^',
+      '         \\  (oo)\\_______',
+      '            (__)\\       )\\/\\',
+      '                ||----w |',
+      '                ||     ||'
+    ].join('\n');
+    function wrapText(s, w) {
+      var lines = [], cur = '';
+      s.split(/\s+/).forEach(function (word) {
+        while (word.length > w) { if (cur) { lines.push(cur); cur = ''; } lines.push(word.slice(0, w)); word = word.slice(w); }
+        if (!cur) cur = word; else if ((cur + ' ' + word).length <= w) cur += ' ' + word; else { lines.push(cur); cur = word; }
+      });
+      if (cur) lines.push(cur);
+      return lines.length ? lines : [''];
+    }
+    function cowsay(msg) {
+      var lines = wrapText(msg || 'moo', 40);
+      var w = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+      var body = lines.length === 1 ? ['< ' + lines[0] + ' >'] : lines.map(function (l, i) {
+        var e = i === 0 ? ['/', '\\'] : i === lines.length - 1 ? ['\\', '/'] : ['|', '|'];
+        return e[0] + ' ' + l + ' '.repeat(w - l.length) + ' ' + e[1];
+      });
+      return [' ' + '_'.repeat(w + 2)].concat(body, [' ' + '-'.repeat(w + 2), COW]).join('\n');
+    }
+
+    var SMOKE = [
+      '        (  )   (@@)    ( )\n     (@@)\n    ( )',
+      '       (@@@)   (  )  (@@)\n      ( )\n     (@)'
+    ];
+    var TRAIN =
+      '     _____\n' +
+      '  ___|___|____   ________________   ________________\n' +
+      ' |  _      _  |=|  []  []  []    |=|  []  []  []    |\n' +
+      ' | |_|    |_| | |  KIM EXPRESS   | |                |\n' +
+      ' |____________|=|________________|=|________________|\n' +
+      '   (O)    (O)     (O)        (O)     (O)        (O)';
+    function sl() {
+      return new Promise(function (res) {
+        var wrap = el('div', 'train-wrap'), pre = el('pre', 'train');
+        pre.textContent = SMOKE[0] + '\n' + TRAIN;
+        wrap.append(pre); out.append(wrap); scrollEnd();
+        if (reduce) { res(); return; }
+        var W = wrap.clientWidth, w = pre.scrollWidth, f = 0;
+        var puff = setInterval(function () { pre.textContent = SMOKE[++f % 2] + '\n' + TRAIN; }, 180);
+        var a = pre.animate([{ transform: 'translateX(' + W + 'px)' }, { transform: 'translateX(' + (-w) + 'px)' }],
+          { duration: (W + w) * 5, easing: 'linear' });
+        a.onfinish = function () { clearInterval(puff); wrap.remove(); res(); };
+      });
+    }
+
+    var TUX = [
+      '    .--.    ',
+      '   |o_o |   ',
+      '   |:_/ |   ',
+      '  //   \\ \\  ',
+      ' (|     | ) ',
+      " /'\\_   _/`\\",
+      ' \\___)=(___/'
+    ];
+    function neofetch() {
+      var mins = Math.max(1, Math.round((Date.now() - loaded) / 60000));
+      var info = [
+        '<span class="ok">nathan</span>@<span class="ok">kim</span>',
+        '----------',
+        '<span class="ok">OS</span>: KimOS x86_64',
+        '<span class="ok">Host</span>: nathankim.net',
+        '<span class="ok">Kernel</span>: 6.6.6-maxwell',
+        '<span class="ok">Uptime</span>: ' + mins + ' min',
+        '<span class="ok">Shell</span>: kimsh',
+        '<span class="ok">Role</span>: cybersecurity + networking',
+        '<span class="ok">Cat</span>: Maxwell (spinning)'
+      ];
+      var rows = [];
+      for (var i = 0; i < Math.max(TUX.length, info.length); i++) {
+        rows.push('<span class="ok">' + esc(TUX[i] || ' '.repeat(12)) + '</span>   ' + (info[i] || ''));
+      }
+      printHTML(rows.join('\n'), 'art');
+    }
+
+    function ls(args) {
+      var all = false, long = false, targets = [];
+      args.forEach(function (a) {
+        if (a[0] === '-' && a.length > 1) { if (a.indexOf('a') > -1) all = true; if (a.indexOf('l') > -1) long = true; }
+        else targets.push(a);
+      });
+      if (!targets.length) targets = ['.'];
+      targets.forEach(function (t) {
+        var p = resolve(t), n = node(p);
+        if (!n) return print("ls: cannot access '" + t + "': No such file or directory", 'err');
+        if (n.locked) return print("ls: cannot open directory '" + t + "': Permission denied", 'err');
+        if (targets.length > 1) print(t + ':');
+        var names = n.d ? Object.keys(n.c).sort() : [base(p)];
+        if (n.d && !all) names = names.filter(function (x) { return x[0] !== '.'; });
+        if (n.d && all) names = ['.', '..'].concat(names);
+        var cls = function (x) {
+          var k = n.d ? (x === '.' || x === '..' ? fs : n.c[x]) : n;
+          return k && k.d ? 'dir' : /\.gif$/.test(x) ? 'img' : x[0] === '.' ? 'hid' : '';
+        };
+        if (long) {
+          printHTML(names.map(function (x) {
+            var k = n.d ? n.c[x] : n, isDir = x === '.' || x === '..' || (k && k.d);
+            var size = isDir ? 4096 : k && k.t ? k.t.length : x === 'maxwell.gif' ? 133742 : 0;
+            return (isDir ? 'drwxr-xr-x' : '-rw-r--r--') + ' nathan nathan ' + String(size).padStart(6) +
+              ' Dec  9 13:37 <span class="' + cls(x) + '">' + esc(x) + '</span>';
+          }).join('\n'));
+        } else if (names.length) {
+          printHTML(names.map(function (x) { return '<span class="' + cls(x) + '">' + esc(x) + '</span>'; }).join(''), 'ls');
+        }
+      });
+    }
+
+    function cat(args) {
+      if (!args.length) return print('cat: meow? (try: cat role.txt)', 'dim');
+      args.forEach(function (a) {
+        var p = resolve(a), n = node(p);
+        if (p === '/etc/shadow') return print('cat: /etc/shadow: Permission denied. bold move though.', 'err');
+        if (p === '/dev/random') return print(Array.from({ length: 64 }, function () { return String.fromCharCode(33 + Math.random() * 94 | 0); }).join(''));
+        if (!n) return print('cat: ' + a + ': No such file or directory', 'err');
+        if (n.locked) return print('cat: ' + a + ': Permission denied', 'err');
+        if (n.d) return print('cat: ' + a + ': Is a directory', 'err');
+        if (n.t === null) return print('GIF89a\u00dc\u00dc\u00f7\u0000\u0000\u0000\u0000\u00ff\u00ff\u00ff\u00ff\u00ff ... (binary cat. try: open ' + a + ')', 'dim');
+        if (n.t) print(n.t);
+      });
+    }
+
+    function cd(args) {
+      var t = args[0];
+      if (t === '-') t = oldpwd;
+      var p = resolve(t), n = node(p);
+      if (!n) return print('cd: no such file or directory: ' + args[0], 'err');
+      if (!n.d) return print('cd: not a directory: ' + args[0], 'err');
+      if (n.locked) return print('cd: permission denied: ' + args[0], 'err');
+      oldpwd = cwd; cwd = p; setPrompt();
+    }
+
+    async function ping(args) {
+      var host = args.filter(function (a) { return a[0] !== '-'; })[0];
+      if (!host) return print('ping: usage error: Destination address required', 'err');
+      var cat = /maxwell/i.test(host);
+      print('PING ' + host + ' (' + (cat ? '10.0.0.9' : '127.0.0.1') + ') 56(84) bytes of data.');
+      for (var i = 1; i <= 4; i++) {
+        await sleep(450);
+        print('64 bytes from ' + host + ': icmp_seq=' + i + ' ttl=64 time=' + (cat ? 'meow' : (8 + Math.random() * 20).toFixed(1)) + ' ms');
+      }
+      print('--- ' + host + ' ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss', 'dim');
+    }
+
+    async function hack() {
+      var lines = [
+        ['[*] initializing totally-real-exploit.py', 'dim'],
+        ['[*] scanning nathankim.net ...', 'dim'],
+        ['[*] found 1 open port: 443/tcp (https)', ''],
+        ['[*] bypassing firewall with a strongly worded letter', 'dim'],
+        ['[*] downloading more RAM', 'dim']
+      ];
+      for (var l of lines) { await sleep(420); print(l[0], l[1]); }
+      var bar = printHTML('[          ] 0%', 'ok');
+      for (var i = 1; i <= 10; i++) { await sleep(120); bar.textContent = '[' + '#'.repeat(i) + ' '.repeat(10 - i) + '] ' + i * 10 + '%'; }
+      await sleep(300);
+      print('[+] ACCESS GRANTED', 'ok');
+      print('[i] congrats, you hacked a public static website.', 'dim');
+    }
+
+    var CMDS = {
+      help:     ['show this list', function () {
+        var names = Object.keys(CMDS);
+        printHTML('available commands:\n' + names.map(function (k) {
+          return '  <span class="ok">' + k.padEnd(10) + '</span>' + esc(CMDS[k][0]);
+        }).join('\n') + '\n\n<span class="dim">some things are hidden. look around.</span>');
+      }],
+      ls:       ['list directory contents (-a, -l)', ls],
+      cd:       ['change directory', cd],
+      pwd:      ['print working directory', function () { print(cwd); }],
+      cat:      ['print a file', cat],
+      whoami:   ['who is this guy', function () { print('Nathan Kim'); }],
+      echo:     ['print text', function (a) {
+        print(a.join(' ').replace(/\$(USER|HOME|SHELL|PWD)\b/g, function (_, v) {
+          return { USER: 'nathan', HOME: HOME, SHELL: '/bin/kimsh', PWD: cwd }[v];
+        }));
+      }],
+      cowsay:   ['a cow says things', function (a) { printHTML(esc(cowsay(a.join(' '))), 'art'); }],
+      sl:       ['you meant ls', sl],
+      neofetch: ['system info', neofetch],
+      open:     ['open a file', function (a) {
+        if (!a.length) return print('open: missing file operand', 'err');
+        var n = node(resolve(a[0]));
+        if (!n) return print('open: ' + a[0] + ': No such file or directory', 'err');
+        if (/maxwell\.gif$/.test(resolve(a[0]))) return showGif();
+        if (n.d) { cd(a); return; }
+        cat(a);
+      }],
+      ping:     ['send packets somewhere', ping],
+      uname:    ['print system info (-a)', function (a) {
+        print(a.indexOf('-a') > -1 ? 'KimOS kim 6.6.6-maxwell #1 SMP PREEMPT_CAT Dec 9 13:37:00 UTC 2026 x86_64 GNU/Linux' : 'KimOS');
+      }],
+      date:     ['print the date', function () { print(new Date().toString()); }],
+      history:  ['command history', function () {
+        print(hist.map(function (h, i) { return String(i + 1).padStart(4) + '  ' + h; }).join('\n'));
+      }],
+      man:      ['read the manual', function (a) {
+        if (!a.length) return print('What manual page do you want?\nFor example, try \'man maxwell\'.');
+        if (a[0] === 'maxwell') return print('MAXWELL(1)                 Feline Commands                MAXWELL(1)\n\nNAME\n       maxwell - spin\n\nSYNOPSIS\n       maxwell [--forever]\n\nDESCRIPTION\n       Spins. Does not stop. Do not ask it to stop.\n\nBUGS\n       None. He is perfect.');
+        if (CMDS[a[0]]) return print(a[0] + ': ' + CMDS[a[0]][0] + '. that\'s the whole manual.');
+        print('No manual entry for ' + a[0], 'err');
+      }],
+      clear:    ['clear the screen', function () { clearScreen(); }],
+      exit:     ['close the terminal', function () { close(); }]
+    };
+
+    var HIDDEN = {
+      sudo: function (a, line) {
+        if (/^sudo\s+make\s+me\s+a\s+sandwich\s*$/.test(line)) return print('okay.', 'ok');
+        if (!a.length) return print('usage: sudo command', 'err');
+        print('[sudo] password for nathan: ');
+        print('nathan is not in the sudoers file. This incident will be reported.', 'err');
+      },
+      su: function () { print('su: Authentication failure (the password is not "password")', 'err'); },
+      rm: function (a) {
+        if (a.some(function (x) { return /^-.*r/.test(x); }) && a.some(function (x) { return x === '/' || x === '/*'; }))
+          return print('rm: it is a website. there is no /. but i admire the energy.', 'warn');
+        print('rm: cannot remove: Read-only file system (nice try)', 'err');
+      },
+      vim: function () { print('you are now trapped in vim forever.\n(just kidding. this is the one place you can leave.)', 'warn'); },
+      vi: function () { HIDDEN.vim(); },
+      nvim: function () { HIDDEN.vim(); },
+      ':q': function () { print("you're not in vim, but i respect the instinct.", 'dim'); },
+      ':wq': function () { HIDDEN[':q'](); },
+      ':q!': function () { HIDDEN[':q'](); },
+      nano: function () { print('nano: a reasonable choice. no jokes here.', 'dim'); },
+      emacs: function () { print('emacs: a great operating system, lacking only a decent editor.', 'dim'); },
+      hack: hack,
+      meow: function () { printHTML(esc(' /\\_/\\\n( o.o )\n > ^ < '), 'art'); },
+      maxwell: function () { showGif(); },
+      id: function () { print('uid=1000(nathan) gid=1000(nathan) groups=1000(nathan),1337(hackers),9001(cat-people)'); },
+      hostname: function () { print('kim'); },
+      uptime: function () {
+        var m = Math.max(1, Math.round((Date.now() - loaded) / 60000));
+        print(' ' + new Date().toTimeString().slice(0, 8) + ' up ' + m + ' min,  1 user,  load average: 0.13, 0.37, 0.42');
+      },
+      'apt': function () { print('E: Could not open lock file - are you root?', 'err'); },
+      'apt-get': function () { HIDDEN.apt(); },
+      git: function () { print('fatal: not a git repository (or any of the parent directories): .git', 'err'); },
+      ssh: function () { print('ssh: connect to host port 22: Connection refused. try the front door (https).', 'err'); },
+      'xdg-open': function (a) { CMDS.open[1](a); },
+      dig: function () { print("it's always DNS.", 'warn'); },
+      nslookup: function () { HIDDEN.dig(); },
+      ':(){': function () { print('fork bomb defused. nice try.', 'warn'); }
+    };
+    Object.keys(CMDS).forEach(function (k) { fs.c.bin.c[k] = F(null); });
+
+    /* ================= shell ================= */
+    var hist = [], hi = 0;
+    function parse(line) {
+      var re = /"([^"]*)"|'([^']*)'|(\S+)/g, m, a = [];
+      while ((m = re.exec(line))) a.push(m[1] != null ? m[1] : m[2] != null ? m[2] : m[3]);
+      return a;
+    }
+    function echoCmd(text) {
+      var d = el('div', 'line echo');
+      d.append(el('span', 'p', prompt()), ' ', el('span', 'typed', text));
+      out.append(d);
+    }
+    function clearScreen() {
+      out.textContent = '';
+      steps.forEach(function (s) { s.classList.remove('shown'); s.style.display = 'none'; });
+    }
+    function resetShell() {
+      out.textContent = '';
+      steps.forEach(function (s) { s.style.display = ''; });
+      cwd = oldpwd = HOME; setPrompt();
+    }
+    async function run(line) {
+      echoCmd(line);
+      var trimmed = line.trim();
+      if (!trimmed) return scrollEnd();
+      hist.push(trimmed); hi = hist.length;
+      var args = parse(trimmed), name = args.shift();
+      var fn = CMDS[name] ? CMDS[name][1] : HIDDEN[name];
+      if (!fn) return print(name + ': command not found' + (name === 'cls' ? ' (wrong OS, try clear)' : ''), 'err');
+      form.hidden = true;
+      try { await fn(args, trimmed); }
+      catch (e) { print('kimsh: something broke: ' + e.message, 'err'); }
+      form.hidden = false;
+      scrollEnd();
+      if (state === 'open') input.focus({ preventScroll: true });
+    }
+
+    function complete() {
+      var v = input.value, i = v.lastIndexOf(' ') + 1, word = v.slice(i), opts;
+      if (i === 0) {
+        opts = Object.keys(CMDS).filter(function (k) { return k.indexOf(word) === 0; }).map(function (k) { return k + ' '; });
+      } else {
+        var slash = word.lastIndexOf('/'), dir = word.slice(0, slash + 1), part = word.slice(slash + 1);
+        var n = node(resolve(dir || '.'));
+        if (!n || !n.d || n.locked) return;
+        opts = Object.keys(n.c).filter(function (k) {
+          return k.indexOf(part) === 0 && (k[0] !== '.' || part[0] === '.');
+        }).map(function (k) { return dir + k + (n.c[k].d ? '/' : ' '); });
+      }
+      if (!opts.length) return;
+      if (opts.length === 1) { input.value = v.slice(0, i) + opts[0]; return; }
+      var pre = opts.reduce(function (a, b) { var j = 0; while (j < a.length && a[j] === b[j]) j++; return a.slice(0, j); });
+      if (pre.length > word.length) { input.value = v.slice(0, i) + pre; return; }
+      echoCmd(v);
+      print(opts.map(function (o) { return o.trim().split('/').filter(Boolean).pop() + (o.slice(-1) === '/' ? '/' : ''); }).join('  '));
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = input.value; input.value = '';
+      run(v);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') { e.preventDefault(); complete(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, hi - 1); input.value = hist[hi] || ''; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ''; }
+      else if (e.ctrlKey && e.key.toLowerCase() === 'l') { e.preventDefault(); clearScreen(); }
+      else if (e.ctrlKey && e.key.toLowerCase() === 'c' && !getSelection().toString()) {
+        e.preventDefault(); echoCmd(input.value + '^C'); input.value = ''; scrollEnd();
+      }
+    });
+    screen.addEventListener('mouseup', function () {
+      if (!form.hidden && !getSelection().toString()) input.focus({ preventScroll: true });
+    });
+
+    setPrompt();
+    intro();
   })();
   </script>
 </body>
